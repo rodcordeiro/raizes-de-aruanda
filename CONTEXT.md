@@ -233,4 +233,4 @@ Página pública, estática no frontend, com sequência fixa, posição, nome e 
 
 Sequência confirmada: Orixá Exu; Ogun; Oxóssi; Obaluayê; Ossain; Oxumarê; Nanã; Irôko; Iyá Legbara; Oxum; Obá; Ewá; Oyá; Logun Edé; Orixá Ibeji; Ayrá; Yemanjá; Xangô; Oxalá.
 
-Fonte das saudações e correspondência com os nomes do catálogo ainda a confirmar. Nenhuma implementação nesta rodada.
+Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo permanecem na sequência sem link ou saudação; lista numerada com nome clicável quando cadastrado e saudação abaixo. Correspondência restrita à categoria Orixá; grafias reais do catálogo serão verificadas na implementação. Especificação: docs/specs/SPEC-XIRE-WEB.md. Nenhuma implementação nesta rodada.
