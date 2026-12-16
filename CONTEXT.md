@@ -224,3 +224,13 @@ _Avoid_: Feitiço, trabalho, magia
 ## Confirmação para análise de privacidade
 
 O mantenedor confirmou que o terreiro possui pessoa jurídica e menores também terão login. Natureza sem fins lucrativos, porte e dispensas ATPP não comprovados. No workspace, diagnóstico preliminar e gaps em ../.lgpd/STATUS.md e ../.lgpd/gaps.md; não constituem conformidade ou política aprovada. Regras do uso direto por menores e governança continuam em definição.
+
+## Xirê da Casa — rodada 1 aprovada
+
+**Xirê**: ordem de saudação dos orixás conforme os fundamentos do terreiro Raízes de Aruanda. Não contempla linhas de guias nem outros momentos rituais.
+
+Página pública, estática no frontend, com sequência fixa, posição, nome e saudação de cada orixá; nome direciona ao catálogo de seus pontos. Acesso na apresentação da home junto à Ordem Ritualística, com o mesmo padrão visual.
+
+Sequência confirmada: Orixá Exu; Ogun; Oxóssi; Obaluayê; Ossain; Oxumarê; Nanã; Irôko; Iyá Legbara; Oxum; Obá; Ewá; Oyá; Logun Edé; Orixá Ibeji; Ayrá; Yemanjá; Xangô; Oxalá.
+
+Fonte das saudações e correspondência com os nomes do catálogo ainda a confirmar. Nenhuma implementação nesta rodada.
