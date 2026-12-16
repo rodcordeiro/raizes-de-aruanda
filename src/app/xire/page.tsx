@@ -35,13 +35,22 @@ function findOrixa(lines: Line[], nome: string) {
 }
 
 export default async function XirePage() {
-  const lines = await getLines();
+  let lines: Line[] = [];
+  let catalogUnavailable = false;
+  try {
+    lines = await getLines();
+  } catch {
+    catalogUnavailable = true;
+  }
 
   return (
     <PublicShell lines={lines}>
       <article id="xire" className="doc-page">
         <h1>Xirê da Casa</h1>
         <p>O Xirê é a ordem de saudação dos orixás, de acordo com os fundamentos do terreiro Raízes de Aruanda.</p>
+        {catalogUnavailable ? (
+          <p className="catalog-error" role="alert">Não foi possível carregar o catálogo. A sequência do Xirê permanece disponível.</p>
+        ) : null}
         <ol className="ordem-passos">
           {XIRE.map((nome) => {
             const line = findOrixa(lines, nome);
