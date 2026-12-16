@@ -114,6 +114,10 @@ export function Presentation() {
         <a href="/ordem-ritualistica" className="brand">Ordem ritualística de abertura da casa.</a>
       </p>
       <p>Neste link você encontrará o passo a passo, o procedimento ritualístico, executado para a abertura de cada gira.</p>
+      <br />
+      <hr />
+      <p><a href="/xire" className="brand">Xirê da Casa</a></p>
+      <p>Conheça a ordem de saudação dos orixás conforme os fundamentos da nossa casa.</p>
     </section>
   );
 }
