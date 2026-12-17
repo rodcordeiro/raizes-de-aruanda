@@ -71,3 +71,10 @@ export function isFuncao(value: string): value is Funcao {
 }
 
 export type XireSnapshot = { version: number; lineIds: number[] };
+
+export type Regente = { id: number; nome: string };
+
+export type CurrentRegencia = {
+  ano: number;
+  regencia: { orixas: Regente[] } | null;
+};
