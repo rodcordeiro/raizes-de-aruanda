@@ -300,3 +300,12 @@ Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo per
 - Histórico administrativo ordenado do ano mais recente ao mais antigo, com a regência vigente destacada; edição em lista ordenável no padrão do Xirê.
 
 Especificações aprovadas: [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md), [SPEC-REGENCIA-API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) e [SPEC-REGENCIA-WEB](https://github.com/rodcordeiro/raizes-de-aruanda/blob/develop/docs/specs/SPEC-REGENCIA-WEB.md). Implementação pendente.
+
+## Filhos da casa — decisões da SPEC-080, rodada 1 (2026-12-17)
+
+- **Identidade do filho**: permanente, mesmo ao desabilitar acesso ou retornar à Casa; nomes e contatos podem coincidir com os de outros filhos. Username, quando habilitado, identifica unicamente a conta.
+- **Cargo hierárquico**: Abiã, Yawo, Egbomi, Babalorixá e Yalorixá são cinco opções iniciais distintas. **Função ritualística**: Ogã e Axogun são as opções iniciais. **Cargo administrativo**: Presidente, Vice-presidente, Secretário e Tesoureiro; não confere autorização técnica automaticamente.
+- **Guia individual**: nome e linha de Guia; não confundir com Orixá ou linha de Outros. **Referência religiosa**: vínculo por identidade preservado em caso de renomeação; exclusão ou reclassificação incompatível não pode apagar vínculos.
+- **Administrador habilitado**: administrador RBAC com login utilizável; não se pode desabilitar ou impedir o acesso do último administrador antes de haver outro habilitado.
+- **Novo ingresso**: após a espera vigente, atestação administrativa das três giras, data da primeira gira e da aceitação no jogo; alteração do prazo recalcula processos em andamento, mas preserva retornos concluídos. Data efetiva não antecede nascimento, ingresso ou última transição aplicável.
+- **Conferência do responsável legal**: verificação administrativa com data e conferente, sem cópia de documento por padrão. Canal de privacidade institucional dedicado; endereço e validação das políticas ainda pendentes.
