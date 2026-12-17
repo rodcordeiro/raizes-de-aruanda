@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiFetch, readError } from "@/lib/api";
-import { ACCESS_COOKIE, REFRESH_COOKIE, getSession, tokenCookie } from "@/lib/session";
+import { ACCESS_COOKIE, REFRESH_COOKIE, getSession, sessionRecoveryPath, tokenCookie } from "@/lib/session";
 import { isFuncao } from "@/lib/types";
 
 type FormState = { error: string };
@@ -11,7 +11,7 @@ type FormState = { error: string };
 async function tokenOrLogin() {
   const session = await getSession();
   if (!session || session.expired || !("token" in session)) {
-    redirect("/api/session/refresh");
+    redirect(await sessionRecoveryPath());
   }
   return session.token;
 }
