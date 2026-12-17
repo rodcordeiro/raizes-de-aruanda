@@ -2,6 +2,26 @@
 
 Glossário do terreiro e do catálogo público de pontos usados nas giras.
 
+## Wiki — rodadas 1 a 5 aprovadas em 2026-12-17, implementação pendente
+
+- **Wiki** é o nome exibido para a central de ajuda da área administrativa. Cobre o catálogo público e a administração. A pessoa encontra guias pelo menu, pela pesquisa textual e pela ajuda contextual.
+- **Ajuda contextual** abre o guia em painel lateral ou em tela cheia no celular. Ao fechar, a pessoa continua a tarefa com o preenchimento preservado.
+- **Guia geral** pode ser lido sem permissão específica dentro da área administrativa.
+- **Módulo da Wiki** agrupa os guias de uma área da aplicação, como Pontos.
+- **Guia** explica em linguagem simples como realizar uma tarefa, por exemplo, “Como cadastrar um ponto?”. Um módulo pode reunir vários guias.
+
+A rodada 4 suspendeu as avaliações previstas na rodada 3. Comentários e painel de acompanhamento também ficam fora da entrega atual.
+
+A página inicial destaca a pesquisa, os cartões de módulos e os guias de primeiros passos. A pesquisa considera título, palavras-chave e conteúdo, aceita sinônimos e tolera erros de digitação e diferenças de acentuação.
+
+A primeira entrega cobre todas as funcionalidades disponíveis em produção. Funcionalidades futuras recebem guias na própria entrega.
+
+Ao final do guia, a pessoa encontra assuntos relacionados e pode seguir para o guia anterior ou o próximo entre os que pode ler. Se a tarefa ainda não tiver guia, a ajuda contextual abre a página inicial do módulo e a equipe registra a lacuna.
+
+Cada guia usa linguagem simples, acolhedora e direta. Inclui objetivo, pré-requisitos, passo a passo, resultado esperado e problemas comuns, omitindo seções inaplicáveis. Sempre que possível, a equipe automatiza as capturas de tela com dados fictícios, revisão humana e destaques quando necessários.
+
+Com permissões disponíveis, cada pessoa vê apenas os guias compatíveis. Quem comprovadamente não possui permissões vê apenas os guias gerais. Quando as permissões estão indisponíveis, quem já acessou a área administrativa pode ler todos os guias. A leitura não concede acesso às ações descritas. Veja o [ADR-0002](docs/adr/0002-wiki-markdown.md).
+
 ## Filhos da casa — domínio confirmado em 2026-11-17, ainda não implementado
 
 - **Filho da casa**: pessoa aceita na casa; o gerenciamento proposto abrange apenas filhos. Candidatos pertencem a uma especificação própria.
@@ -235,7 +255,6 @@ Sequência confirmada: Orixá Exu; Ogun; Oxóssi; Obaluayê; Ossain; Oxumarê; N
 
 Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo permanecem na sequência sem link ou saudação; lista numerada com nome clicável quando cadastrado e saudação abaixo. Correspondência restrita à categoria Orixá; grafias reais do catálogo serão verificadas na implementação. Especificação: docs/specs/SPEC-XIRE-WEB.md. Nenhuma implementação nesta rodada.
 
-
 ## Xirê dinâmico — decisões aprovadas, implementação pendente
 
 - Xirê: sequência única de saudação dos orixás da casa, configurada no catálogo de linhas; substitui a sequência fixa anterior.
@@ -245,14 +264,12 @@ Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo per
 - Consulta pública reutiliza GET /api/v1/lines, com filtro por categoria e posição e ordenação no frontend.
 - Concorrência, auditoria, exclusão, mudança de categoria e falhas ainda em discussão. Nenhuma alteração de código ou schema nesta rodada.
 
-
 ### Xirê dinâmico — rodada 2 aprovada
 
 - Remover participante atribui NULL e renumera; inserir permite qualquer posição válida e desloca demais. Exclusão respeita regras existentes e renumera; mudança de categoria para não Orixá remove automaticamente e renumera.
 - Versionar sequência, rejeitar conflitos com HTTP 409; auditar autor, data e sequência anterior/posterior. Falha pública exibe indisponibilidade sem sequência fictícia; sequência vazia exibe configuração pendente.
 - Migração de dados interrompe em caso de orixá ausente ou ambíguo, para correção manual. Campo oculto no admin para não Orixá; API rejeita posição não nula nessa categoria.
 - Contrato documentado confirma `linha:update` e auditoria transacional existente. Detalhes de versão, endpoint e integração de permissões de criação/exclusão ainda em discussão. Sem implementação nesta rodada.
-
 
 ### Xirê dinâmico — rodada 3 aprovada
 
