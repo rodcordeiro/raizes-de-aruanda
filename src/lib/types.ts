@@ -10,6 +10,7 @@ export type Line = {
   nome: string;
   canal_youtube?: string | null;
   saudacao?: string | null;
+  ordem_xire: number | null;
   categoria: Category;
   createdAt?: string;
   updatedAt?: string;
@@ -68,3 +69,5 @@ export type Funcao = (typeof FUNCOES)[number];
 export function isFuncao(value: string): value is Funcao {
   return (FUNCOES as readonly string[]).includes(value);
 }
+
+export type XireSnapshot = { version: number; lineIds: number[] };
