@@ -1,7 +1,7 @@
 import { logout } from "@/app/admin/actions";
 import { can, canReadCatalog } from "@/lib/permissions";
-import { getSession } from "@/lib/session";
-import { cookies, headers } from "next/headers";
+import { getSession, sessionRecoveryPath } from "@/lib/session";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import "@/styles/admin.css";
 
@@ -14,11 +14,7 @@ const LINKS = [
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session || session.expired || !("user" in session)) {
-    const jar = await cookies();
-    if (jar.get("raizes_refresh")?.value) {
-      redirect("/api/session/refresh");
-    }
-    redirect("/admin/login");
+    redirect(await sessionRecoveryPath());
   }
 
   const name = session.user.name.trim() || session.user.username;

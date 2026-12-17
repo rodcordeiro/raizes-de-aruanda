@@ -33,7 +33,7 @@ Next.js App Router em `src/`. Cliente HTTP de raizes.api. Sem PHP no tree.
 | `src/app/admin/(panel)/auditoria/` | Lista read-only |
 | `src/app/admin/(panel)/perfil/` | Nome e senha |
 | `src/app/admin/actions.ts` | Server actions |
-| `src/app/api/session/refresh/route.ts` | Renova sessão |
+| `src/app/admin/session/refresh/route.ts` | Renova sessão |
 | `src/components/admin/` | Forms e lista |
 | `src/styles/admin.css` | Shell admin |
 | `src/styles/login.css` | Login |

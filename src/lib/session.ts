@@ -4,6 +4,13 @@ import { getMe } from "@/lib/api";
 
 export const ACCESS_COOKIE = "raizes_access";
 export const REFRESH_COOKIE = "raizes_refresh";
+export const SESSION_REFRESH_PATH = "/admin/session/refresh";
+
+// /api/* belongs to the backend at the public gateway.
+export async function sessionRecoveryPath() {
+  const jar = await cookies();
+  return jar.get(REFRESH_COOKIE)?.value ? SESSION_REFRESH_PATH : "/admin/login";
+}
 
 export function tokenCookie(maxAge: number) {
   return {
