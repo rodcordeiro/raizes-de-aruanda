@@ -28,7 +28,7 @@ Q23–Q40 confirmadas pelo mantenedor. Esta seção prevalece sobre propostas an
 - **Redis (Q37; P17):** versão estável e cliente suportado fixados na implementação, limite de memória configurável e nenhum fallback MySQL para sessões. Mantidas as determinações Q20–Q22, inclusive Redis no Docker Compose da API.
 - **Barreira e reconciliação (Q38–Q40; P16/P17):** registrar operação pendente durável no MySQL antes da alteração sensível; verificar pendências nas operações protegidas e bloquear acesso enquanto houver incerteza. Reconciliador adquire posse exclusiva com lease, heartbeat e identificador de execução (fencing) que impede executor antigo de finalizar. Após cinco tentativas falhas emitir evento operacional estruturado na observabilidade existente, sem dados sensíveis. Ver [ADR 0005 da API](../../../api/docs/adr/0005-revogacao-coordenada-sessoes.md).
 
-Continuam abertos os detalhes de consumo do convite (P18), migração/recuperação (P19), semântica fina de recuperação e idempotência e validações humanas/operacionais P10–P14. Não autoriza implantação nem dados reais.
+Na rodada 2 ainda estavam abertos os detalhes de consumo do convite (P18), migração/recuperação (P19) e semântica fina de recuperação e idempotência; consulte a rodada 3 abaixo para as decisões posteriores. Validações humanas/operacionais P10–P14 continuam pendentes. Não autoriza implantação nem dados reais.
 
 ## Grilling SPEC-080 — rodada 3 aprovada (2026-12-17)
 
