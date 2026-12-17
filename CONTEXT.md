@@ -261,3 +261,42 @@ Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo per
 - Reutilizar `tb_audit_logs` com sequência anterior/posterior consolidada; falha de auditoria reverte toda operação.
 - Criação com posição exige `linha:create` e `linha:update`; exclusão mantém `linha:delete` e renumera. Edição individual omissa preserva posição, NULL explícito remove; posição inválida retorna 400.
 - Discovery funcional aprovado (Q1–Q30). Detalhes de locking, armazenamento da versão, validação do catálogo real e rollout serão especificados antes da implementação. Nenhuma migration ou código alterado.
+
+## Regência anual da Casa — contrato aprovado (Q1–Q35)
+
+**Regência anual da Casa**: orixás definidos por meio de jogo oracular de búzios realizado ao final do ano, cuja energia e regência influenciarão a Casa no ano seguinte.
+
+**Orixá regente**: orixá que compõe a regência de um determinado ano. Uma regência possui um ou mais orixás regentes, sem limite máximo fixado pelo domínio. A regência é distinta do Xirê (ordem de saudação dos orixás).
+
+**Histórico de regência**: registros das regências por ano. A regência de 2026 já está publicada na home: Omulu e Oxum. Deve compor o histórico inicial. O admin deve permitir consultar o histórico e definir a regência do ano seguinte.
+
+### Regência anual — rodada 1 aprovada
+
+- Existe no máximo uma regência para cada ano. Participam exclusivamente orixás do catálogo, independentemente de integrarem o Xirê; cada orixá é único na regência e a ordem do jogo de búzios é preservada.
+- A regência vigente é a do ano civil em curso, com mudança automática em 1º de janeiro. A ausência de configuração deve ser explicitada; não reutilizar a regência anterior.
+- Podem ser cadastrados anos anteriores, o vigente e o seguinte. Correções em qualquer ano e exclusões são permitidas, com auditoria e confirmação de exclusão.
+- Histórico acessível apenas no administrativo; o público consulta apenas a regência vigente.
+- Registrar ano e orixás regentes; não registrar data ou detalhes do jogo. Permissões administrativas específicas e distintas de consulta, criação, edição e exclusão.
+
+### Regência anual — rodada 2 aprovada
+
+- A virada do ano ocorre no fuso America/Sao_Paulo, independentemente do servidor.
+- A identidade do orixá regente é a da linha no catálogo; renomeações refletem em todas as regências. A exclusão de linha e a mudança para categoria diferente de Orixá ficam bloqueadas enquanto existir vínculo com qualquer regência.
+- A carga inicial deve registrar automaticamente Omulu e Oxum, nessa ordem, em 2026; ausência ou ambiguidade interrompe a carga.
+- Edições concorrentes não sobrescrevem decisões; versão individual por regência e conflito quando há atualização obsoleta ou cadastro concorrente do mesmo ano.
+- A exclusão remove o registro funcional e preserva a auditoria; o ano pode ser cadastrado novamente. Mutações auditam autor, data, ano e regentes anteriores/posteriores e são canceladas se a auditoria falhar.
+- As quatro permissões específicas são inicialmente concedidas à role admin. Mutações exigem cumulativamente a permissão de leitura e a específica da operação.
+- A home apresenta apenas o ano vigente; distingue falha de consulta de ausência de configuração, sem afetar o restante da página. Nomes direcionam aos pontos quando o vínculo não é ambíguo.
+- Edições administrativas não salvas exigem confirmação antes de sair ou recarregar.
+
+### Regência anual — rodada 3 aprovada
+
+- O ano de uma regência é imutável; para corrigir o ano é necessário excluir a regência incorreta e cadastrar no ano correto.
+- Exclusão também exige versão vigente; conflitos mantêm o rascunho local e permitem recarregar mediante confirmação.
+- Se a role admin não existir, a concessão inicial das permissões é interrompida para correção manual.
+- A carga inicial de 2026 deve sobrescrever uma regência existente, preservando a auditoria e mantendo a ordem Omulu e Oxum.
+- Renomeação ou exclusão da categoria Orixá é bloqueada enquanto houver orixás vinculados a regências.
+- Auditoria segue a política de retenção existente. A ausência de regência no ano vigente é distinta de falha de consulta.
+- Histórico administrativo ordenado do ano mais recente ao mais antigo, com a regência vigente destacada; edição em lista ordenável no padrão do Xirê.
+
+Especificações aprovadas: [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md), [SPEC-REGENCIA-API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) e [SPEC-REGENCIA-WEB](https://github.com/rodcordeiro/raizes-de-aruanda/blob/develop/docs/specs/SPEC-REGENCIA-WEB.md). Implementação pendente.
