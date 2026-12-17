@@ -244,3 +244,11 @@ Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo per
 - Migração inicial deve preencher a sequência dos 19 orixás atualmente publicada, verificando correspondências reais antes de gravar.
 - Consulta pública reutiliza GET /api/v1/lines, com filtro por categoria e posição e ordenação no frontend.
 - Concorrência, auditoria, exclusão, mudança de categoria e falhas ainda em discussão. Nenhuma alteração de código ou schema nesta rodada.
+
+
+### Xirê dinâmico — rodada 2 aprovada
+
+- Remover participante atribui NULL e renumera; inserir permite qualquer posição válida e desloca demais. Exclusão respeita regras existentes e renumera; mudança de categoria para não Orixá remove automaticamente e renumera.
+- Versionar sequência, rejeitar conflitos com HTTP 409; auditar autor, data e sequência anterior/posterior. Falha pública exibe indisponibilidade sem sequência fictícia; sequência vazia exibe configuração pendente.
+- Migração de dados interrompe em caso de orixá ausente ou ambíguo, para correção manual. Campo oculto no admin para não Orixá; API rejeita posição não nula nessa categoria.
+- Contrato documentado confirma `linha:update` e auditoria transacional existente. Detalhes de versão, endpoint e integração de permissões de criação/exclusão ainda em discussão. Sem implementação nesta rodada.
