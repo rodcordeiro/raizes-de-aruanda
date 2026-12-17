@@ -316,3 +316,10 @@ Especificações aprovadas: [ADR 0003](https://github.com/rodcordeiro/raizes.api
 - **Conflito de edição**: versão desatualizada de filho ou parâmetro; manter edição local e oferecer releitura.
 - **Conflito de renovação**: resultado recuperável distinto de sessão inválida; preservar cookies vencedores e coordenar abas sem divulgar tokens.
 - **Operação de acesso pendente**: acesso protegido indisponível enquanto consistência da alteração sensível não for confirmada.
+
+## Filhos da casa — decisões SPEC-080, rodada 3 (2026-12-17)
+
+- **Convite de primeiras credenciais**: autorização temporária de 24h, uso único, manual, para habilitar login do filho existente com username reservado; não é sessão, SSO nem recuperação de senha. Reemissão invalida convite anterior.
+- **Filho elegível ao convite**: cadastro habilitado, vínculo ativo ou em licença, sem bloqueio manual; elegibilidade reconferida na aceitação.
+- **Cadastro legado incompleto**: identidade preservada com campos novos ausentes e sinalizados para complementação posterior, sem dados fictícios; não é exceção aplicável a novos filhos.
+- **Recuperação do administrador**: operação privada no servidor, mantendo identidade e roles e revogando sessões anteriores, sem ignorar bloqueios administrativos.
