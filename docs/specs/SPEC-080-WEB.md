@@ -2,7 +2,7 @@
 
 [Regras, histórias e aceite](../../../docs/specs/SPEC-080.md) · [Contrato da API](../../../api/docs/specs/SPEC-080-API.md) · [SPEC-079-WEB](SPEC-079-WEB.md) · [ADR de RBAC](../adr/0001-rbac-integrity.md) · [ADR de sessões](../../../api/docs/adr/0001-cadastro-unificado-sessoes-redis.md) · [Design system](../../../docs/design-system/Guidelines.md)
 
-**Estado** — Planejamento sem issue vinculada. Q1–Q40 das rodadas 1–2 aprovadas; detalhes de convite, migração e recuperação seguem pendentes na API.
+**Estado** — Planejamento sem issue vinculada. Q1–Q53 das rodadas 1–3 aprovadas; implementação e validação integrada pendentes.
 
 ## Grilling SPEC-080 — rodada 1 aprovada (2026-12-17)
 
@@ -29,6 +29,19 @@ Q23–Q40 confirmadas pelo mantenedor. Esta seção prevalece sobre propostas an
 - **Barreira e reconciliação (Q38–Q40; P16/P17):** registrar operação pendente durável no MySQL antes da alteração sensível; verificar pendências nas operações protegidas e bloquear acesso enquanto houver incerteza. Reconciliador adquire posse exclusiva com lease, heartbeat e identificador de execução (fencing) que impede executor antigo de finalizar. Após cinco tentativas falhas emitir evento operacional estruturado na observabilidade existente, sem dados sensíveis. Ver [ADR 0005 da API](../../../api/docs/adr/0005-revogacao-coordenada-sessoes.md).
 
 Continuam abertos os detalhes de consumo do convite (P18), migração/recuperação (P19), semântica fina de recuperação e idempotência e validações humanas/operacionais P10–P14. Não autoriza implantação nem dados reais.
+
+## Grilling SPEC-080 — rodada 3 aprovada (2026-12-17)
+
+Q41–Q53 confirmadas pelo mantenedor. Esta seção prevalece sobre propostas anteriores conflitantes; não representa código entregue.
+
+- **Convite (Q41–Q46; P03/P18):** UUID aleatório de uso único armazenado diretamente no Redis (não hash do convite), transportado como parâmetro da URL. Validade de 24h, compartilhamento manual e reemissão invalida o anterior. Somente primeiras credenciais, nunca recuperação de senha de filho nesta entrega. Reservar username único na linha do cadastro MySQL ao emitir convite. Somente filho habilitado, ativo ou em licença, sem bloqueio manual; revalidar na aceitação. Reservar consumo atomicamente no Redis, revalidar o cadastro em transação MySQL e consumir definitivamente após confirmação da gravação. A abertura do link não consome. Em perda de resposta da emissão, permitir reemissão; na aceitação, orientar login se concluída ou nova emissão quando necessária, sem repetir consumo automaticamente. Permissões existentes de consulta + user:invite mantidas. Ver [ADR 0006 da API](../../../api/docs/adr/0006-convites-primeiras-credenciais.md).
+- **Risco da escolha Q41:** o UUID bruto é segredo temporário e pode aparecer em histórico, proxies, logs de URL e referer. Mantida Q19: não permitir o segredo em logs, auditoria, telemetria ou cache. Como critérios técnicos de mitigação derivados da Q19 (não mudança de Q41), usar HTTPS, omitir/redigir parâmetros sensíveis em todos os canais de logs, evitar analytics e recursos externos na página, política Referrer-Policy: no-referrer e Cache-Control: no-store, e limpar o parâmetro da URL após leitura mantendo apenas estado temporário; validar ausência de vazamentos. A limpeza não garante remoção de cópias já divulgadas. Segurança deve ser verificada antes da produção.
+- **Migração (Q47–Q50; P19):** expansão incremental compatível; preservar IDs e roles, invalidar sessões antigas no corte e remover refreshToken somente após validação. Cadastros legados incompletos ficam sinalizados, complementados posteriormente sem inventar dados; campos obrigatórios valem para novos filhos. Recuperar administrador por comando privado no servidor, identificando cadastro existente e recebendo senha sem exibi-la, mantendo ID/roles, revogando sessões e auditando; sem contornar bloqueios administrativos. Rollback somente com versão compatível, nunca restaurar sessões anteriores; suspender operações se não for possível garantir segurança.
+- **Coordenação web (Q51; P15):** aguardar até dez segundos pela renovação concorrente, verificar sessão novamente, solicitar login se não houver recuperação, distinguir indisponibilidade temporária e manter as proteções Q33–Q36.
+- **Idempotência (Q52; P07):** chave vinculada ao autor, recurso e operação, fingerprint protegido; repetir entrada idêntica sem nova mutação nem nova auditoria da mudança, entrada divergente retorna 409, revalidar permissões sempre. Mantida validade de 24h Q26 e ausência de segredos/payloads sensíveis.
+- **Reconciliação (Q53; P16/P17):** verificar estado persistido, garantir revogação de sessões antigas e liberar barreira somente com consistência comprovada; preservar as decisões administrativas, nunca reverter automaticamente o vínculo. Mantidos lease, heartbeat, fencing e alertas Q38–Q40.
+
+Os contratos de produto dessas pendências estão definidos; detalhes de implementação e ensaios (incluindo concorrência, reemissão/aceitação e falha entre bancos, configuração Redis e rollback) devem integrar tickets técnicos e critérios de aceite, não se presumem já validados. P10–P14 seguem como condições de privacidade/operação antes de dados reais e produção. Não autoriza publicação em produção.
 
 ## Problema e solução
 
@@ -77,10 +90,10 @@ Usar validação próxima ao campo e resumo de erros com foco no primeiro campo 
 ## Credenciais e sessão
 
 - Exigir consulta e user:invite para emitir link manual com username único. Explicar uso único, validade de 24 horas e invalidação do anterior. Exibir o link apenas no resultado autorizado. Evitar histórico persistente, analytics, logs, referer e pré-visualizações externas. A abertura do link não o consome.
-- Na definição de senha, enviar somente após confirmação do usuário. Em sucesso orientar login normal. Para convite vencido, usado ou substituído orientar nova emissão sem revelar identidade. Em falha incerta não repetir consumo automaticamente. P18 deve fechar o transporte do segredo e a recuperação.
+- Na definição de senha, enviar somente após confirmação do usuário. Em sucesso orientar login normal. Para convite vencido, usado ou substituído orientar nova emissão sem revelar identidade. Em falha incerta não repetir consumo automaticamente. Aplicar Q41–Q46, incluindo URL com parâmetro e proteção do segredo.
 - No perfil, disponibilizar troca de senha sem exigir nome. Alterar nome somente pela edição de filho. Após troca ou recuperação exigir nova autenticação. Logout deve encerrar a sessão atual na API. Não anunciar revogação remota enquanto não confirmada.
 - Adaptar src/lib/session.ts e src/app/admin/session/refresh/route.ts. Manter tokens em cookies HttpOnly e chamadas autenticadas no servidor. Alinhar expiração às validades da API, inclusive redução após renovação. Não compartilhar tokens em armazenamento do navegador ou mensagens entre abas.
-- Coordenar uma renovação por sessão e sinalizar às abas apenas o resultado. Em conflito recuperável aguardar o vencedor e repetir a leitura com cookies atuais. Uma resposta atrasada não pode apagar ou sobrescrever os cookies vencedores. Sem resultado recuperável, pedir novo login apenas no dispositivo afetado. Q35 aprova Web Locks quando disponível e comunicação apenas do resultado; falta fechar limite de espera.
+- Coordenar uma renovação por sessão e sinalizar às abas apenas o resultado. Em conflito recuperável aguardar o vencedor e repetir a leitura com cookies atuais. Uma resposta atrasada não pode apagar ou sobrescrever os cookies vencedores. Sem resultado recuperável, pedir novo login apenas no dispositivo afetado. Q35 aprova Web Locks quando disponível e comunicação apenas do resultado; Q51 define limite de espera de dez segundos.
 - Em revogação confirmada ou sessão perdida após reinício, interromper acesso e retornar ao login. Durante indisponibilidade ou reconciliação pendente, preservar cookies e oferecer nova tentativa sem revelar a ficha. Reativação não restaura sessão anterior.
 
 ## Exportação e falhas
