@@ -10,7 +10,7 @@
 
 1. `src/app/layout.tsx` (`dynamic = "force-dynamic"`)
 2. Home lê `searchParams.buscar` e chama a API
-3. Admin: cookie de sessão → `src/lib/session.ts`; 401 tenta refresh em `/api/session/refresh`
+3. Admin: cookie de sessão → `src/lib/session.ts`; 401 tenta refresh em `/admin/session/refresh` (rota Next.js fora de `/api/*`, reservado ao backend no proxy público). Sem refresh válido, retorna a `/admin/login`.
 
 ## Env (nomes apenas)
 
@@ -33,4 +33,4 @@ docker compose up --build
 # http://localhost:${APP_PORT:-8080}
 ```
 
-Scripts em `package.json`: `dev`, `build`, `start`. Sem `lint`, `typecheck` ou `test`. A imagem usa `npm ci` com `package-lock.json`.
+Scripts em `package.json`: `dev`, `build`, `start`. Sem scripts `lint`, `typecheck` ou `test`; execute `node --test tests/*.test.cjs` para os testes existentes. A imagem usa `npm ci` com `package-lock.json`.
