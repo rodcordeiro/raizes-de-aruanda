@@ -234,3 +234,30 @@ Página pública, estática no frontend, com sequência fixa, posição, nome e 
 Sequência confirmada: Orixá Exu; Ogun; Oxóssi; Obaluayê; Ossain; Oxumarê; Nanã; Irôko; Iyá Legbara; Oxum; Obá; Ewá; Oyá; Logun Edé; Orixá Ibeji; Ayrá; Yemanjá; Xangô; Oxalá.
 
 Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo permanecem na sequência sem link ou saudação; lista numerada com nome clicável quando cadastrado e saudação abaixo. Correspondência restrita à categoria Orixá; grafias reais do catálogo serão verificadas na implementação. Especificação: docs/specs/SPEC-XIRE-WEB.md. Nenhuma implementação nesta rodada.
+
+
+## Xirê dinâmico — decisões aprovadas, implementação pendente
+
+- Xirê: sequência única de saudação dos orixás da casa, configurada no catálogo de linhas; substitui a sequência fixa anterior.
+- Participam somente linhas da categoria Orixá com `ordem_xire` preenchida; posições únicas, contínuas de 1 a N, com renumeração automática.
+- Administração por tela dedicada de ordenação e campo numérico no cadastro da linha; salvamento da sequência em transação única; reutilizar permissão `linha:update` (slug aprovado, confirmar existência no contrato).
+- Migração inicial deve preencher a sequência dos 19 orixás atualmente publicada, verificando correspondências reais antes de gravar.
+- Consulta pública reutiliza GET /api/v1/lines, com filtro por categoria e posição e ordenação no frontend.
+- Concorrência, auditoria, exclusão, mudança de categoria e falhas ainda em discussão. Nenhuma alteração de código ou schema nesta rodada.
+
+
+### Xirê dinâmico — rodada 2 aprovada
+
+- Remover participante atribui NULL e renumera; inserir permite qualquer posição válida e desloca demais. Exclusão respeita regras existentes e renumera; mudança de categoria para não Orixá remove automaticamente e renumera.
+- Versionar sequência, rejeitar conflitos com HTTP 409; auditar autor, data e sequência anterior/posterior. Falha pública exibe indisponibilidade sem sequência fictícia; sequência vazia exibe configuração pendente.
+- Migração de dados interrompe em caso de orixá ausente ou ambíguo, para correção manual. Campo oculto no admin para não Orixá; API rejeita posição não nula nessa categoria.
+- Contrato documentado confirma `linha:update` e auditoria transacional existente. Detalhes de versão, endpoint e integração de permissões de criação/exclusão ainda em discussão. Sem implementação nesta rodada.
+
+
+### Xirê dinâmico — rodada 3 aprovada
+
+- GET e PUT `/api/v1/lines/xire` administrativos; PUT recebe versão global persistida e array ordenado `lineIds`; IDs omitidos deixam de participar. GET público `/api/v1/lines` inclui `ordem_xire`.
+- Conflito 409 preserva edição local e oferece recarregamento; saída com alterações pendentes exige confirmação.
+- Reutilizar `tb_audit_logs` com sequência anterior/posterior consolidada; falha de auditoria reverte toda operação.
+- Criação com posição exige `linha:create` e `linha:update`; exclusão mantém `linha:delete` e renumera. Edição individual omissa preserva posição, NULL explícito remove; posição inválida retorna 400.
+- Discovery funcional aprovado (Q1–Q30). Detalhes de locking, armazenamento da versão, validação do catálogo real e rollout serão especificados antes da implementação. Nenhuma migration ou código alterado.

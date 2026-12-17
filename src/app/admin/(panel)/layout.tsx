@@ -56,6 +56,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   </a>
                 ))
               : null}
+            {can(session.permissions, "linha:update") ? (
+              <a className="admin-nav__link" href="/admin/xire" aria-current={pathname.startsWith("/admin/xire") ? "page" : undefined}>Xirê</a>
+            ) : null}
             {showAudit ? (
               <a className="admin-nav__link" href="/admin/auditoria" aria-current={pathname.startsWith("/admin/auditoria") ? "page" : undefined}>
                 Auditoria

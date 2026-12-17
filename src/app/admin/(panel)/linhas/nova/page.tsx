@@ -1,5 +1,5 @@
 import { LineForm } from "@/components/admin/line-form";
-import { getCategories } from "@/lib/api";
+import { getCategories, getXire } from "@/lib/api";
 import { can } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
 import { redirect } from "next/navigation";
@@ -16,6 +16,7 @@ export default async function NovaLinhaPage() {
   }
 
   const categorias = await getCategories();
+  const xire = can(session.permissions,"linha:update") ? await getXire(session.token).catch(()=>undefined) : undefined;
 
   return (
     <>
@@ -25,7 +26,7 @@ export default async function NovaLinhaPage() {
           <p className="admin-page-lead">Cadastre uma linha com nome, categoria e, se quiser, canal e saudação.</p>
         </div>
       </div>
-      <LineForm nome="" categoriaId="" canal="" saudacao="" categorias={categorias} />
+      <LineForm nome="" categoriaId="" canal="" saudacao="" categorias={categorias} xire={xire} />
     </>
   );
 }

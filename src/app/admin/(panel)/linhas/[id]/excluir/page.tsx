@@ -41,6 +41,7 @@ export default async function ExcluirLinhaPage({
       <form className="admin-form" action={deleteLine}>
         <input type="hidden" name="id" value={line.id} />
         <p>Só é possível excluir uma linha sem pontos.</p>
+        {line.ordem_xire != null && <p>A exclusão removerá a linha do Xirê e renumerará os demais participantes.</p>}
         <div className="admin-form__actions">
           <button className="admin-btn admin-btn--danger" type="submit">
             Excluir
