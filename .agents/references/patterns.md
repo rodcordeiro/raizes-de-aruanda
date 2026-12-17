@@ -6,7 +6,7 @@
 | Cliente HTTP único, `cache: "no-store"` | `src/lib/api.ts` |
 | Mutação em server action + redirect com `?ok=` | `src/app/admin/actions.ts` |
 | Form client com `useActionState` | `src/components/admin/*-form.tsx` |
-| Sessão em cookie httpOnly; refresh em route handler | `src/lib/session.ts`, `src/app/api/session/refresh/route.ts` |
+| Sessão em cookie httpOnly; refresh em route handler | `src/lib/session.ts`, `src/app/admin/session/refresh/route.ts` |
 | Permissão vazia ou ausente mostra a ação | `src/lib/permissions.ts` |
 | Tokens CSS + override mobile | `src/styles/main.css`, `mobile.css` |
 | Chips e sheet via DOM no client | `src/components/catalog-client.tsx` |
