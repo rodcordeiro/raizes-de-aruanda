@@ -42,7 +42,7 @@ export default async function OrdemPage() {
               <li>
                 <a href="/?buscar=Exu#707" className="brand">Exu do Lodo</a> (Mãe Leonor e Pai Gilberto) — ponto 707
               </li>
-              <li>Pombagira Maria Mulambo (Mãe Leonor e Mãe Jaciara) — ponto não registrado</li>
+              <li>Pombagira Maria Mulambo (Mãe Leonor, Mãe Márcia e Mãe Jaciara) — ponto não registrado</li>
               <li>
                 <a href="/?buscar=Pomba-gira#887" className="brand">Pombagira Dona Pitombeira</a> (Pai Edgar) — ponto 887
               </li>
