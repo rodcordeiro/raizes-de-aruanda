@@ -1,6 +1,7 @@
 import { ExternalIcon } from "@/components/icons";
-import { isDirectAudio, letraHtml, youtubeId } from "@/lib/format";
-import type { Line, Point } from "@/lib/types";
+import { isDirectAudio, letraHtml, sameName, youtubeId } from "@/lib/format";
+import { Fragment } from "react";
+import type { CurrentRegencia, Line, Point } from "@/lib/types";
 
 function ritmoKey(nome: string) {
   return nome.toLocaleLowerCase("pt-BR");
@@ -98,16 +99,43 @@ export function LineView({ line, points, fallbackName }: { line: Line | null; po
   );
 }
 
-export function Presentation() {
+function RegenciaDoAno({ currentRegencia, lines }: { currentRegencia: CurrentRegencia | null; lines: Line[] }) {
+  if (currentRegencia === null) {
+    return <p>Não foi possível carregar a regência do ano.</p>;
+  }
+
+  const { ano, regencia } = currentRegencia;
+  if (regencia === null) {
+    return <p>Regência de {ano} ainda não definida.</p>;
+  }
+
+  return (
+    <p>
+      Regência de {ano}: {regencia.orixas.map((orixa, index) => {
+        // Search uses a normalized name across the entire catalog. Never target a homonym
+        // or a different line, even if the service's record has a valid ID.
+        const matches = lines.filter((line) => sameName(line.nome, orixa.nome));
+        const line = matches.length === 1 && matches[0].id === orixa.id ? matches[0] : null;
+        const separator = index === 0 ? "" : index === regencia.orixas.length - 1 ? " e " : ", ";
+        return (
+          <Fragment key={orixa.id}>
+            {separator}
+            {line ? <a href={`/?buscar=${encodeURIComponent(line.nome)}`} className="regencia-link">{orixa.nome}</a> : orixa.nome}
+          </Fragment>
+        );
+      })}.
+    </p>
+  );
+}
+
+export function Presentation({ currentRegencia, lines }: { currentRegencia: CurrentRegencia | null; lines: Line[] }) {
   return (
     <section id="apresentacao">
       <h1>Apresentação</h1>
       <p>Pontos de Umbanda utilizados durante as giras pela curimba do terreiro Raízes de Aruanda, bem como para o compartilhamento de conhecimentos.</p>
       <br />
       <hr />
-      <p>
-        Regência de 2026: <a href="/?buscar=Omulu" className="brand">Omulu</a> e <a href="/?buscar=Oxum" className="brand">Oxum</a>.
-      </p>
+      <RegenciaDoAno currentRegencia={currentRegencia} lines={lines} />
       <br />
       <hr />
       <p>

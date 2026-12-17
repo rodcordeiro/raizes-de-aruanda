@@ -1,4 +1,4 @@
-import type { XireSnapshot, AuditPage, Category, Line, Point, Rythm, User } from "@/lib/types";
+import type { CurrentRegencia, XireSnapshot, AuditPage, Category, Line, Point, Rythm, User } from "@/lib/types";
 
 const BASE = process.env.API_BASE_URL ?? "http://localhost:3333";
 
@@ -159,4 +159,29 @@ export async function getXire(token: string): Promise<XireSnapshot> {
       data.lineIds.some(id => !Number.isSafeInteger(id) || id <= 0) ||
       new Set(data.lineIds).size !== data.lineIds.length) throw new Error("Contrato do Xirê inválido.");
   return data;
+}
+
+export async function getCurrentRegencia(): Promise<CurrentRegencia> {
+  const response = await apiFetch("/api/v1/regencias/current");
+  if (response.status !== 200) throw new Error(await readError(response));
+  const data: unknown = await response.json();
+  if (!isCurrentRegencia(data)) throw new Error("Contrato da regência inválido.");
+  return data;
+}
+
+function isCurrentRegencia(data: unknown): data is CurrentRegencia {
+  if (typeof data !== "object" || data === null || !("ano" in data) ||
+      typeof data.ano !== "number" || !Number.isSafeInteger(data.ano) || data.ano <= 0 ||
+      !("regencia" in data)) return false;
+  if (data.regencia === null) return true;
+  if (typeof data.regencia !== "object" || !("orixas" in data.regencia) ||
+      !Array.isArray(data.regencia.orixas) || data.regencia.orixas.length === 0) return false;
+  const ids = new Set<number>();
+  for (const regente of data.regencia.orixas) {
+    if (typeof regente !== "object" || regente === null ||
+        typeof regente.id !== "number" || !Number.isSafeInteger(regente.id) || regente.id <= 0 ||
+        typeof regente.nome !== "string" || regente.nome.trim() === "" || ids.has(regente.id)) return false;
+    ids.add(regente.id);
+  }
+  return true;
 }

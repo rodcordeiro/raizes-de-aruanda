@@ -319,6 +319,7 @@ a:focus-visible {
   line-height: 1.4;
 }
 
+a.regencia-link,
 a.xire-name {
   text-decoration: underline;
   text-decoration-color: var(--text-muted);
@@ -326,11 +327,14 @@ a.xire-name {
   text-decoration-thickness: 1px;
 }
 
+a.regencia-link:hover,
+a.regencia-link:focus-visible,
 a.xire-name:hover,
 a.xire-name:focus-visible {
   text-decoration-thickness: 2px;
 }
 
+a.regencia-link:focus-visible,
 a.xire-name:focus-visible {
   outline: 2px solid var(--text-muted);
   outline-offset: 2px;
