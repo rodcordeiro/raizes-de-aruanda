@@ -1,5 +1,5 @@
 import { LineForm } from "@/components/admin/line-form";
-import { getCategories, getLine } from "@/lib/api";
+import { getCategories, getLine, getXire } from "@/lib/api";
 import { can } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
 import { notFound, redirect } from "next/navigation";
@@ -16,7 +16,7 @@ export default async function EditarLinhaPage({ params }: { params: Promise<{ id
     return <p className="admin-alert admin-alert--error" role="alert">Acesso negado.</p>;
   }
 
-  const [line, categorias] = await Promise.all([getLine(Number(id), session.token), getCategories()]);
+  const [line, categorias, xire] = await Promise.all([getLine(Number(id), session.token), getCategories(), getXire(session.token).catch(()=>undefined)]);
   if (!line) {
     notFound();
   }
@@ -36,6 +36,8 @@ export default async function EditarLinhaPage({ params }: { params: Promise<{ id
         canal={line.canal_youtube ?? ""}
         saudacao={line.saudacao ?? ""}
         categorias={categorias}
+        ordem={line.ordem_xire}
+        xire={xire && (xire.lineIds.indexOf(line.id)+1 === (line.ordem_xire ?? 0)) ? xire : undefined}
       />
     </>
   );
