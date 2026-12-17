@@ -309,3 +309,10 @@ Especificações aprovadas: [ADR 0003](https://github.com/rodcordeiro/raizes.api
 - **Administrador habilitado**: administrador RBAC com login utilizável; não se pode desabilitar ou impedir o acesso do último administrador antes de haver outro habilitado.
 - **Novo ingresso**: após a espera vigente, atestação administrativa das três giras, data da primeira gira e da aceitação no jogo; alteração do prazo recalcula processos em andamento, mas preserva retornos concluídos. Data efetiva não antecede nascimento, ingresso ou última transição aplicável.
 - **Conferência do responsável legal**: verificação administrativa com data e conferente, sem cópia de documento por padrão. Canal de privacidade institucional dedicado; endereço e validação das políticas ainda pendentes.
+
+## Filhos da casa — decisões SPEC-080, rodada 2 (2026-12-17)
+
+- **Desabilitação cadastral**: independente do vínculo religioso; reabilitação administrativa não recupera sessões anteriores.
+- **Conflito de edição**: versão desatualizada de filho ou parâmetro; manter edição local e oferecer releitura.
+- **Conflito de renovação**: resultado recuperável distinto de sessão inválida; preservar cookies vencedores e coordenar abas sem divulgar tokens.
+- **Operação de acesso pendente**: acesso protegido indisponível enquanto consistência da alteração sensível não for confirmada.
