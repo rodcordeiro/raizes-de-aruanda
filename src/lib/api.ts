@@ -1,4 +1,4 @@
-import type { AuditPage, Category, Line, Point, Rythm, User } from "@/lib/types";
+import type { XireSnapshot, AuditPage, Category, Line, Point, Rythm, User } from "@/lib/types";
 
 const BASE = process.env.API_BASE_URL ?? "http://localhost:3333";
 
@@ -149,4 +149,14 @@ export async function getAudit(token: string, page: number) {
   }
 
   return { denied: false as const, page: await readJson<AuditPage>(response) };
+}
+
+export async function getXire(token: string): Promise<XireSnapshot> {
+  const response = await apiFetch("/api/v1/lines/xire", { token });
+  if (!response.ok) throw new Error(await readError(response));
+  const data = await readJson<XireSnapshot>(response);
+  if (!Number.isSafeInteger(data.version) || data.version < 0 || !Array.isArray(data.lineIds) ||
+      data.lineIds.some(id => !Number.isSafeInteger(id) || id <= 0) ||
+      new Set(data.lineIds).size !== data.lineIds.length) throw new Error("Contrato do Xirê inválido.");
+  return data;
 }
