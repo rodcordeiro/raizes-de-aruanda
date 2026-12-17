@@ -252,3 +252,12 @@ Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo per
 - Versionar sequência, rejeitar conflitos com HTTP 409; auditar autor, data e sequência anterior/posterior. Falha pública exibe indisponibilidade sem sequência fictícia; sequência vazia exibe configuração pendente.
 - Migração de dados interrompe em caso de orixá ausente ou ambíguo, para correção manual. Campo oculto no admin para não Orixá; API rejeita posição não nula nessa categoria.
 - Contrato documentado confirma `linha:update` e auditoria transacional existente. Detalhes de versão, endpoint e integração de permissões de criação/exclusão ainda em discussão. Sem implementação nesta rodada.
+
+
+### Xirê dinâmico — rodada 3 aprovada
+
+- GET e PUT `/api/v1/lines/xire` administrativos; PUT recebe versão global persistida e array ordenado `lineIds`; IDs omitidos deixam de participar. GET público `/api/v1/lines` inclui `ordem_xire`.
+- Conflito 409 preserva edição local e oferece recarregamento; saída com alterações pendentes exige confirmação.
+- Reutilizar `tb_audit_logs` com sequência anterior/posterior consolidada; falha de auditoria reverte toda operação.
+- Criação com posição exige `linha:create` e `linha:update`; exclusão mantém `linha:delete` e renumera. Edição individual omissa preserva posição, NULL explícito remove; posição inválida retorna 400.
+- Discovery funcional aprovado (Q1–Q30). Detalhes de locking, armazenamento da versão, validação do catálogo real e rollout serão especificados antes da implementação. Nenhuma migration ou código alterado.
