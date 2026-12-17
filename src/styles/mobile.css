@@ -152,6 +152,16 @@
     font-size: 1.5rem;
   }
 
+  .doc-page .xire-list > li {
+    padding-block: 0 0.5rem;
+  }
+
+  .xire-name {
+    min-width: var(--touch);
+    min-height: var(--touch);
+    padding-block: 1.1875rem 0;
+  }
+
   #busca {
     display: block;
     padding: 0;

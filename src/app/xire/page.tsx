@@ -24,12 +24,13 @@ export default async function XirePage() {
         <p>O Xirê é a ordem de saudação dos orixás, de acordo com os fundamentos do terreiro Raízes de Aruanda.</p>
         {unavailable ? <p className="catalog-error" role="alert">Não foi possível carregar a sequência do Xirê.</p> :
           participants.length === 0 ? <p>A sequência do Xirê ainda não foi configurada.</p> :
-          <ol className="ordem-passos">
+          <ol className="ordem-passos xire-list">
             {participants.map(line => (
               <li key={line.id}>
                 {lines.filter(candidate => sameName(candidate.nome, line.nome)).length === 1 ?
-                  <a href={`/?buscar=${encodeURIComponent(line.nome)}`}>{line.nome}</a> : line.nome}
-                {line.saudacao?.trim() ? <div>{line.saudacao.trim()}</div> : null}
+                  <a className="xire-name" href={`/?buscar=${encodeURIComponent(line.nome)}`}>{line.nome}</a> :
+                  <span className="xire-name">{line.nome}</span>}
+                {line.saudacao?.trim() ? <div className="xire-saudacao">{line.saudacao.trim()}</div> : null}
               </li>
             ))}
           </ol>}

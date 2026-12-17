@@ -288,6 +288,63 @@ a:focus-visible {
   margin-top: 0.15rem;
 }
 
+/* Xirê: preserve a lista ordenada e separar a hierarquia de nome e saudação. */
+.doc-page .ordem-passos.xire-list {
+  padding-left: 2rem;
+}
+
+.doc-page .xire-list > li {
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.doc-page .xire-list > li + li {
+  margin-top: 0;
+  border-top: 1px solid var(--border);
+}
+
+.xire-list > li::marker {
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.xire-name {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+a.xire-name {
+  text-decoration: underline;
+  text-decoration-color: var(--text-muted);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a.xire-name:hover,
+a.xire-name:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+a.xire-name:focus-visible {
+  outline: 2px solid var(--text-muted);
+  outline-offset: 2px;
+}
+
+.xire-saudacao {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
 #busca {
   display: flex;
   flex-wrap: wrap;
