@@ -2,7 +2,7 @@
 
 [Regras, histórias e aceite](../../../docs/specs/SPEC-080.md) · [Contrato da API](../../../api/docs/specs/SPEC-080-API.md) · [SPEC-079-WEB](SPEC-079-WEB.md) · [ADR de RBAC](../adr/0001-rbac-integrity.md) · [ADR de sessões](../../../api/docs/adr/0001-cadastro-unificado-sessoes-redis.md) · [Design system](../../../docs/design-system/Guidelines.md)
 
-**Estado** — Planejamento sem issue vinculada. Q1–Q22 da rodada 1 aprovadas; os fluxos dependem dos contratos ainda pendentes na API.
+**Estado** — Planejamento sem issue vinculada. Q1–Q40 das rodadas 1–2 aprovadas; detalhes de convite, migração e recuperação seguem pendentes na API.
 
 ## Grilling SPEC-080 — rodada 1 aprovada (2026-12-17)
 
@@ -26,7 +26,7 @@ Q23–Q40 confirmadas pelo mantenedor. Esta seção prevalece sobre propostas an
 - **Rotação (Q33–Q34; P15):** identificador único por refresh token, armazenar apenas hash; validar e rotacionar atomicamente no Redis por sessão. Reconhecer o hash imediatamente anterior por 15 segundos; durante a janela retornar 409 sem emitir tokens. Reutilização posterior invalida somente a sessão afetada. Perda irrecuperável da resposta vencedora exige novo login nessa sessão.
 - **Web (Q35–Q36; P15):** Web Locks quando disponível, comunicar entre abas apenas o resultado da renovação, nunca tokens. Proteção atômica no servidor independe de suporte do navegador. Preservar `/admin/session/refresh` como página de recuperação; executar renovação por POST no servidor, cookies HttpOnly e verificação de origem; conflito não apaga cookies vencedores.
 - **Redis (Q37; P17):** versão estável e cliente suportado fixados na implementação, limite de memória configurável e nenhum fallback MySQL para sessões. Mantidas as determinações Q20–Q22, inclusive Redis no Docker Compose da API.
-- **Barreira e reconciliação (Q38–Q40; P16/P17):** registrar operação pendente durável no MySQL antes da alteração sensível; verificar pendências nas operações protegidas e bloquear acesso enquanto houver incerteza. Reconciliador adquire posse exclusiva com lease, heartbeat e identificador de execução (fencing) que impede executor antigo de finalizar. Após cinco tentativas falhas emitir evento operacional estruturado na observabilidade existente, sem dados sensíveis. Ver ADR 0005 da API.
+- **Barreira e reconciliação (Q38–Q40; P16/P17):** registrar operação pendente durável no MySQL antes da alteração sensível; verificar pendências nas operações protegidas e bloquear acesso enquanto houver incerteza. Reconciliador adquire posse exclusiva com lease, heartbeat e identificador de execução (fencing) que impede executor antigo de finalizar. Após cinco tentativas falhas emitir evento operacional estruturado na observabilidade existente, sem dados sensíveis. Ver [ADR 0005 da API](../../../api/docs/adr/0005-revogacao-coordenada-sessoes.md).
 
 Continuam abertos os detalhes de consumo do convite (P18), migração/recuperação (P19), semântica fina de recuperação e idempotência e validações humanas/operacionais P10–P14. Não autoriza implantação nem dados reais.
 
