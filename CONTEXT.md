@@ -234,3 +234,13 @@ Página pública, estática no frontend, com sequência fixa, posição, nome e 
 Sequência confirmada: Orixá Exu; Ogun; Oxóssi; Obaluayê; Ossain; Oxumarê; Nanã; Irôko; Iyá Legbara; Oxum; Obá; Ewá; Oyá; Logun Edé; Orixá Ibeji; Ayrá; Yemanjá; Xangô; Oxalá.
 
 Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo permanecem na sequência sem link ou saudação; lista numerada com nome clicável quando cadastrado e saudação abaixo. Correspondência restrita à categoria Orixá; grafias reais do catálogo serão verificadas na implementação. Especificação: docs/specs/SPEC-XIRE-WEB.md. Nenhuma implementação nesta rodada.
+
+
+## Xirê dinâmico — decisões aprovadas, implementação pendente
+
+- Xirê: sequência única de saudação dos orixás da casa, configurada no catálogo de linhas; substitui a sequência fixa anterior.
+- Participam somente linhas da categoria Orixá com `ordem_xire` preenchida; posições únicas, contínuas de 1 a N, com renumeração automática.
+- Administração por tela dedicada de ordenação e campo numérico no cadastro da linha; salvamento da sequência em transação única; reutilizar permissão `linha:update` (slug aprovado, confirmar existência no contrato).
+- Migração inicial deve preencher a sequência dos 19 orixás atualmente publicada, verificando correspondências reais antes de gravar.
+- Consulta pública reutiliza GET /api/v1/lines, com filtro por categoria e posição e ordenação no frontend.
+- Concorrência, auditoria, exclusão, mudança de categoria e falhas ainda em discussão. Nenhuma alteração de código ou schema nesta rodada.
