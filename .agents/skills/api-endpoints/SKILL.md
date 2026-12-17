@@ -52,6 +52,7 @@ DELETE is **200** with an empty body unless the resource file says **204**.
 | [users.md](references/users.md) | `/users`, `/me`, profile, role assign by slug |
 | [rbac.md](references/rbac.md) | `/rbac`, role CRUD, permission grants, assign by id |
 | [categories.md](references/categories.md) | `/categories` |
+| [regencias.md](references/regencias.md) | `/regencias/current`, regência do ano |
 | [lines.md](references/lines.md) | `/lines` |
 | [rythms.md](references/rythms.md) | `/rythm` (singular) |
 | [points.md](references/points.md) | `/points` |
