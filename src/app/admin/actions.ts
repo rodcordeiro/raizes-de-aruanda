@@ -106,6 +106,8 @@ export async function saveLine(_prev: FormState, formData: FormData): Promise<Fo
     categoria: number;
     saudacao: string | null;
     canal_youtube?: string;
+    ordem_xire?: number | null;
+    xireVersion?: number;
   } = {
     nome: String(formData.get("nome") ?? "").trim(),
     categoria: Number(formData.get("categoria")),
@@ -115,14 +117,23 @@ export async function saveLine(_prev: FormState, formData: FormData): Promise<Fo
     payload.canal_youtube = canal;
   }
 
-  const response = await apiFetch(id ? `/api/v1/lines/${id}` : "/api/v1/lines", {
+  if (formData.has("ordem_xire")) {
+    const raw = String(formData.get("ordem_xire") ?? "");
+    const version = Number(formData.get("xireVersion"));
+    if (!formData.has("xireVersion") || !Number.isSafeInteger(version) || version < 0 ||
+        (raw !== "" && (!Number.isSafeInteger(Number(raw)) || Number(raw) < 1))) return {error:"Posição ou versão inválida."};
+    payload.ordem_xire = raw === "" ? null : Number(raw);
+    payload.xireVersion = version;
+  }
+  let response: Response;
+  try { response = await apiFetch(id ? `/api/v1/lines/${id}` : "/api/v1/lines", {
     method: id ? "PUT" : "POST",
     token,
     body: JSON.stringify(payload),
-  });
+  }); } catch { return {error:"Não foi possível salvar a linha."}; }
 
   if (!response.ok) {
-    return { error: await readError(response) };
+    return { error: response.status === 409 ? "O Xirê foi alterado. Recarregue a página antes de salvar novamente." : await readError(response) };
   }
 
   redirect("/admin/linhas?ok=Linha salva.");
