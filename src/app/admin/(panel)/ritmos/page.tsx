@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts, ListMeta, Pagination } from "@/components/admin/list";
 import { getRythms } from "@/lib/api";
 import { PAGE_SIZE, listWindow } from "@/lib/format";
@@ -28,6 +29,7 @@ export default async function RitmosPage({ searchParams }: { searchParams: Promi
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Ritmos</h1>
+          <WikiHelp module="ritmos" guideId="ritmos-consultar" />
           <p className="admin-page-lead">Toques do atabaque usados nos pontos.</p>
         </div>
         {canCreate ? (

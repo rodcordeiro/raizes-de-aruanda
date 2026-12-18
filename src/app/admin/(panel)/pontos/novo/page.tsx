@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { PointForm } from "@/components/admin/point-form";
 import { getLines, getRythms } from "@/lib/api";
 import { can } from "@/lib/permissions";
@@ -22,6 +23,7 @@ export default async function NovoPontoPage() {
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Novo ponto</h1>
+          <WikiHelp module="pontos" guideId="pontos-cadastrar" />
           <p className="admin-page-lead">Cadastre letra, função, linha e ritmo.</p>
         </div>
       </div>
