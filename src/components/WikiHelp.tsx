@@ -20,7 +20,7 @@ export function WikiHelp({ module, guideId }: Props) {
     const current = ++request.current;
     setFailed(false);
     setHelp(null);
-    panel.current?.showModal();
+    if (!panel.current?.open) panel.current?.showModal();
     panel.current?.querySelector("button")?.focus();
     panel.current?.scrollTo(0, 0);
     try {
@@ -53,11 +53,12 @@ export function WikiHelp({ module, guideId }: Props) {
                 event.preventDefault();
                 window.open(link.href, "_blank", "noopener,noreferrer");
               }
-            }} /> : <>
-              <p>Não há um guia disponível para esta tarefa.</p>
-              {help.items.map(item => <button key={item.id} type="button" className={styles.button}
+            }} /> :
+              <p>Não há um guia disponível para esta tarefa.</p>}
+            {help.html && help.items.length > 0 && <h3>Assuntos relacionados</h3>}
+            {help.items.map(item => <button key={item.id} type="button" className={styles.button}
                 onClick={() => open(item.id)}>{item.title}</button>)}
-            </>}
+
           </>}
       </div>
     </dialog>
