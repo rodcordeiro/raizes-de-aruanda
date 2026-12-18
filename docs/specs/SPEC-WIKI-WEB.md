@@ -1,6 +1,6 @@
 # SPEC-WIKI-WEB — Guias e ajuda contextual
 
-**Aprovada para implementação.** [Spec central](../../../docs/specs/SPEC-WIKI.md) · [Subspec API](../../../api/docs/specs/SPEC-WIKI-API.md) · [ADR-0002](../adr/0002-wiki-markdown.md) · [Vocabulário](../../CONTEXT.md)
+**Implementada.** [PR web #133](https://github.com/rodcordeiro/raizes-de-aruanda/pull/133) · [Spec central](../../../docs/specs/SPEC-WIKI.md) · [Subspec API](../../../api/docs/specs/SPEC-WIKI-API.md) · [ADR-0002](../adr/0002-wiki-markdown.md) · [Vocabulário](../../CONTEXT.md)
 
 ## Objetivo e histórias
 
