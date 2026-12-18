@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { deleteLine } from "@/app/admin/actions";
 import { Alerts } from "@/components/admin/list";
 import { getLine } from "@/lib/api";
@@ -34,6 +35,7 @@ export default async function ExcluirLinhaPage({
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Excluir linha</h1>
+          <WikiHelp module="linhas" guideId="linhas-excluir" />
           <p className="admin-page-lead">{line.nome}</p>
         </div>
       </div>

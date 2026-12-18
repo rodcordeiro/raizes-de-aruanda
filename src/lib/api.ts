@@ -136,6 +136,7 @@ export async function getMe(token: string) {
       username: user.username ?? "",
     },
     permissions,
+    permissionsAvailable: user.permissionsAvailable,
   };
 }
 

@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts, ListMeta, Pagination } from "@/components/admin/list";
 import { getLines, getPoints } from "@/lib/api";
 import { PAGE_SIZE, listWindow, truncate } from "@/lib/format";
@@ -47,6 +48,7 @@ export default async function PontosPage({
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Pontos</h1>
+          <WikiHelp module="pontos" guideId="pontos-consultar" />
           <p className="admin-page-lead">Catálogo de pontos: cada registro une letra, ritmo e função (chamada, sustentação, subida ou demanda) à sua linha.</p>
         </div>
       </div>

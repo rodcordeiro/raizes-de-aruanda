@@ -39,5 +39,6 @@ export const getSession = cache(async () => {
     token: access,
     user: me.user,
     permissions: me.permissions,
+    permissionsAvailable: me.permissionsAvailable,
   };
 });

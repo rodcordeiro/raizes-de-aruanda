@@ -9,6 +9,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY package.json next.config.ts next-env.d.ts tsconfig.json ./
 COPY public ./public
 COPY src ./src
+COPY docs/wiki ./docs/wiki
 RUN npm run build
 
 FROM node:24-alpine AS runner

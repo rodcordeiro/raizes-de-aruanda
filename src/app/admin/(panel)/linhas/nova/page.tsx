@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { LineForm } from "@/components/admin/line-form";
 import { getCategories, getXire } from "@/lib/api";
 import { can } from "@/lib/permissions";
@@ -23,6 +24,7 @@ export default async function NovaLinhaPage() {
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Nova linha</h1>
+          <WikiHelp module="linhas" guideId="linhas-cadastrar" />
           <p className="admin-page-lead">Cadastre uma linha com nome, categoria e, se quiser, canal e saudação.</p>
         </div>
       </div>

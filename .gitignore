@@ -7,3 +7,4 @@ node_modules
 *.tsbuildinfo
 .tmp-pkgs
 tmp-install.js
+/src/lib/wiki/generated.json

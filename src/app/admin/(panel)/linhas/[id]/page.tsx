@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { LineForm } from "@/components/admin/line-form";
 import { getCategories, getLine, getXire } from "@/lib/api";
 import { can } from "@/lib/permissions";
@@ -26,6 +27,7 @@ export default async function EditarLinhaPage({ params }: { params: Promise<{ id
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Editar linha</h1>
+          <WikiHelp module="linhas" guideId="linhas-editar" />
           <p className="admin-page-lead">{line.nome}</p>
         </div>
       </div>

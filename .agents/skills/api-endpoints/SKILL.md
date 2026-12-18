@@ -8,6 +8,8 @@ description: >
 
 # API endpoints — Raízes de Aruanda
 
+For Wiki permissionsAvailable see [users](references/users.md), reviewed 2026-12-18.
+
 Checkout controllers, DTOs and services are the fact. This skill is the agent
 cache of that HTTP contract. Column types live in `$db-schema`.
 
