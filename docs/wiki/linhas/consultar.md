@@ -1,7 +1,7 @@
 ---
 id: linhas-consultar
 title: "Como consultar linhas?"
-description: "Encontre registros no menu **Linhas**, quando disponível para sua conta."
+description: "Encontre registros no menu Linhas, quando disponível para sua conta."
 module: linhas
 order: 6
 permissions: []

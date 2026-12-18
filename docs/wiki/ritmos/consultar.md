@@ -1,7 +1,7 @@
 ---
 id: ritmos-consultar
 title: "Como consultar ritmos?"
-description: "Encontre registros no menu **Ritmos**, quando disponível para sua conta."
+description: "Encontre registros no menu Ritmos, quando disponível para sua conta."
 module: ritmos
 order: 10
 permissions: []

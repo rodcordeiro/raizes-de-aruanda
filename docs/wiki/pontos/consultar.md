@@ -1,7 +1,7 @@
 ---
 id: pontos-consultar
 title: "Como consultar pontos?"
-description: "Encontre registros no menu **Pontos**, quando disponível para sua conta."
+description: "Encontre registros no menu Pontos, quando disponível para sua conta."
 module: pontos
 order: 2
 permissions: []
