@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { RythmForm } from "@/components/admin/rythm-form";
 import { can } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
@@ -19,6 +20,7 @@ export default async function NovoRitmoPage() {
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Novo ritmo</h1>
+          <WikiHelp module="ritmos" guideId="ritmos-cadastrar" />
           <p className="admin-page-lead">Nome do toque.</p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts, ListMeta, Pagination } from "@/components/admin/list";
 import { getLines } from "@/lib/api";
 import { PAGE_SIZE, listWindow } from "@/lib/format";
@@ -23,6 +24,7 @@ export default async function LinhasPage({ searchParams }: { searchParams: Promi
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Linhas</h1>
+          <WikiHelp module="linhas" guideId="linhas-consultar" />
           <p className="admin-page-lead">Falanges do catálogo, com categoria, saudação e canal do YouTube.</p>
         </div>
         {canCreate ? (

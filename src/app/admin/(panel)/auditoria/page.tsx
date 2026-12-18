@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts, ListMeta, Pagination } from "@/components/admin/list";
 import { getAudit } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
@@ -33,6 +34,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Auditoria</h1>
+          <WikiHelp module="auditoria" guideId="auditoria-consultar" />
           <p className="admin-page-lead">Registro de alterações e eventos do admin. Somente leitura.</p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { deletePoint } from "@/app/admin/actions";
 import { Alerts } from "@/components/admin/list";
 import { getPoint } from "@/lib/api";
@@ -35,6 +36,7 @@ export default async function ExcluirPontoPage({
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Excluir ponto</h1>
+          <WikiHelp module="pontos" guideId="pontos-excluir" />
           <p className="admin-page-lead">{truncate(point.letra || "", 120)}</p>
         </div>
       </div>
