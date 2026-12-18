@@ -1,0 +1,29 @@
+.wiki { display: grid; gap: 1.5rem; overflow-wrap: anywhere; }
+.wiki > * { min-width: 0; }
+.wiki a { color: var(--text); }
+.wiki h1, .wiki h2 { margin: 0 0 .75rem; }
+.wiki h2 { font-size: 1.2rem; }
+.wiki article { max-width: 68ch; line-height: 1.7; }
+.wiki article :is(h2, h3, p, li) { margin-block: .8rem; }
+.wiki article :is(ol, ul) { padding-left: 1.5rem; }
+.wiki img { max-width: 100%; height: auto; }
+.wiki-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.wiki-cards a {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  padding: 1rem;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  text-decoration: none;
+}
+.wiki-cards a:is(:hover, :focus-visible) { border-color: var(--brand); background: var(--active-tint); }
+.wiki-cards span { color: var(--text); line-height: 1.5; }
