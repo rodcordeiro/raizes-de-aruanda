@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { deleteRythm } from "@/app/admin/actions";
 import { Alerts } from "@/components/admin/list";
 import { getRythm } from "@/lib/api";
@@ -34,6 +35,7 @@ export default async function ExcluirRitmoPage({
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Excluir ritmo</h1>
+          <WikiHelp module="ritmos" guideId="ritmos-excluir" />
           <p className="admin-page-lead">{ritmo.nome}</p>
         </div>
       </div>

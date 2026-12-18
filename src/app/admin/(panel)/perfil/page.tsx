@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { ProfileForm } from "@/components/admin/profile-form";
 import { Alerts } from "@/components/admin/list";
 import { getSession } from "@/lib/session";
@@ -17,6 +18,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Meu perfil</h1>
+          <WikiHelp module="perfil" guideId="perfil-nome" />
           <p className="admin-page-lead">Altere o nome exibido e, se quiser, a sua senha.</p>
         </div>
       </div>

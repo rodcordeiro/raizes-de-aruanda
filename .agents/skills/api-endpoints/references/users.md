@@ -10,7 +10,7 @@ and are omitted from user JSON. Token issue stays on `POST /auth/login` and
 
 **User JSON:** `{ id, name, username, createdAt, updatedAt }`
 
-`GET /users/me` also returns `permissions?: string[]`: the stored slug union for that user, the same set as `permissions` on `GET /rbac/users/:id/authorization`. Slugs are not expanded (`ponto:*` stays `ponto:*`). No new slug. Absent or `[]` is valid. List and profile responses omit `permissions`.
+`GET /users/me` also returns `permissions: string[], permissionsAvailable: boolean`: the stored slug union for that user, the same set as `permissions` on `GET /rbac/users/:id/authorization`. Slugs are not expanded (`ponto:*` stays `ponto:*`). No new slug. With true, an empty list confirms no permissions. False indicates unavailable permissions. Legacy API versions can omit the indicator. List and profile responses omit `permissions`.
 
 ## GET /api/v1/users
 
@@ -23,7 +23,7 @@ and are omitted from user JSON. Token issue stays on `POST /auth/login` and
 
 - **Auth:** Bearer (no `role:assign`)
 - **Params / body:** none
-- **200:** `{ id, name, username, createdAt, updatedAt, permissions?: string[] }` (`findMe` on `req.user.id`; slugs already loaded by the JWT strategy via `RbacService.getAuthorization`)
+- **200:** `{ id, name, username, createdAt, updatedAt, permissions: string[], permissionsAvailable: boolean }` (`findMe` on `req.user.id`; slugs already loaded by the JWT strategy via `RbacService.getAuthorization`)
 - **401:** missing/invalid access token
 - **404:** `User not found` (stale token / deleted user)
 

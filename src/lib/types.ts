@@ -42,6 +42,7 @@ export type User = {
   createdAt?: string;
   updatedAt?: string;
   permissions?: string[];
+  permissionsAvailable?: boolean;
 };
 
 export type AuditLog = {

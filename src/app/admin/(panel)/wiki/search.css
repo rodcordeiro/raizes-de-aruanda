@@ -1,0 +1,19 @@
+.wiki-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .75rem;
+}
+.wiki-search label { grid-column: 1 / -1; font-weight: 600; }
+.wiki-search input { min-width: 0; }
+.wiki-search button {
+  color: var(--text);
+  background: var(--active-tint);
+  border: 1px solid var(--brand);
+  border-radius: .75rem;
+  min-height: 44px;
+  padding-inline: 1rem;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .wiki-search { grid-template-columns: minmax(0, 1fr); }
+}

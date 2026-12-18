@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { RythmForm } from "@/components/admin/rythm-form";
 import { getRythm } from "@/lib/api";
 import { can } from "@/lib/permissions";
@@ -26,6 +27,7 @@ export default async function EditarRitmoPage({ params }: { params: Promise<{ id
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Editar ritmo</h1>
+          <WikiHelp module="ritmos" guideId="ritmos-editar" />
           <p className="admin-page-lead">{ritmo.nome}</p>
         </div>
       </div>

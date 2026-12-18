@@ -60,6 +60,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 Auditoria
               </a>
             ) : null}
+            <a className="admin-nav__link" href="/admin/wiki" aria-current={pathname.startsWith("/admin/wiki") ? "page" : undefined}>Wiki</a>
           </nav>
         </aside>
         <main className="admin-main">{children}</main>

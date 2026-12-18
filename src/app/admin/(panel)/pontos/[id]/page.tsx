@@ -1,3 +1,4 @@
+import { WikiHelp } from "@/components/WikiHelp";
 import { PointForm } from "@/components/admin/point-form";
 import { getLines, getPoint, getRythms } from "@/lib/api";
 import { can } from "@/lib/permissions";
@@ -27,6 +28,7 @@ export default async function EditarPontoPage({ params }: { params: Promise<{ id
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Editar ponto</h1>
+          <WikiHelp module="pontos" guideId="pontos-editar" />
           <p className="admin-page-lead">Letra, função, linha, ritmo e áudio.</p>
         </div>
       </div>
