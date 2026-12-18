@@ -34,5 +34,17 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 - [x] Conferir textos e controles no checkout, com dados fictícios na captura de Novo ponto.
 - [ ] Confrontar inventário com a versão implantada.
 - [ ] Registrar revisão humana da imagem antes da publicação.
-- [ ] Validar pesquisa, visibilidade e retorno à tarefa em desktop e celular na entrega integrada.
-- [ ] Registrar guias ausentes identificados na validação. O encaminhamento ao módulo não substitui sua criação.
+- [x] Validar pesquisa, visibilidade e retorno à tarefa em desktop e celular na entrega integrada.
+- [x] Registrar lacunas do checkout. Nenhuma tarefa do inventário acima ficou sem guia. O encaminhamento ao módulo não substitui sua criação.
+
+## Evidências locais de 18/12/2026
+
+- Build de produção do Next.js e validação de 24 guias concluídos. A captura do formulário de novo ponto foi gerada com dados fictícios.
+- Chrome com API simulada em loopback. Conferidos acesso direto e pesquisa com permissões preenchidas, vazias, indisponíveis e respostas antigas com e sem lista. A troca de sessão retirou o conteúdo e a imagem do guia restrito. Sessão expirada levou ao login.
+- Busca por música, musica e músicca, consulta sem resultados, painel do módulo sem guia visível, navegação do perfil para troca de senha e imagem do cadastro conferidos.
+- Em 1280 e 370 px, abertura por teclado, fechamento com Escape, retorno do foco, preservação da letra, validação de campo obrigatório e envio após correção passaram. A gravação foi simulada.
+- API verificada separadamente em Nest/Fastify com JWT real e persistência simulada. A comparação de código com main f7fbd5a e o build remoto da imagem não comprovam a versão em produção.
+
+## Publicação e reversão
+
+Concluir os itens humanos acima e validar em ambiente integrado. Publicar a API antes da web. Conferir uma conta sem permissões e outra com acesso ao cadastro. Para reverter guias, recuperar a versão compatível no Git e gerar nova imagem. Se a API voltar ao contrato anterior, a web filtra listas preenchidas e exibe todos os guias em sessões válidas com lista vazia ou ausente. Conferir novamente a visibilidade.
