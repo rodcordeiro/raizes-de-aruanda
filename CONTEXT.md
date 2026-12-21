@@ -2,7 +2,7 @@
 
 Glossário do terreiro e do catálogo público de pontos usados nas giras.
 
-## Wiki — rodadas 1 a 5 aprovadas em 2026-12-17, implementação pendente
+## Wiki — implementada (rodadas 1 a 5 aprovadas em 2026-12-17)
 
 - **Wiki** é o nome exibido para a central de ajuda da área administrativa. Cobre o catálogo público e a administração. A pessoa encontra guias pelo menu, pela pesquisa textual e pela ajuda contextual.
 - **Ajuda contextual** abre o guia em painel lateral ou em tela cheia no celular. Ao fechar, a pessoa continua a tarefa com o preenchimento preservado.

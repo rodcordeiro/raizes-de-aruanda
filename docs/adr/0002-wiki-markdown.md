@@ -1,6 +1,6 @@
 # ADR-0002 — Guias da Wiki em Markdown versionado
 
-**Status** Aceito e revisado após a rodada 5 em 2026-12-17. Implementação pendente. [SPEC-WIKI-WEB](../specs/SPEC-WIKI-WEB.md)
+**Status** Aceito e revisado após a rodada 5 em 2026-12-17. Decisão implementada. [SPEC-WIKI-WEB](../specs/SPEC-WIKI-WEB.md)
 
 ## Contexto
 
@@ -24,7 +24,7 @@ No checkout de 2026-12-17, a API converte permissões ausentes em `[]` em `Users
 
 Organizar os guias por módulo em `docs/wiki/` no repositório web. Durante o build do Next.js, processar o Markdown e gerar o índice de pesquisa. Alterações editoriais exigem novo build. O servidor filtra guias e resultados antes de enviá-los ao navegador. Entregar o índice completo ao cliente contornaria esse filtro.
 
-A Wiki usará o campo adicional `permissionsAvailable` da resposta do usuário autenticado. Com valor verdadeiro, aplicar as permissões informadas, inclusive a lista vazia confirmada. Com valor falso, aplicar a regra de indisponibilidade. A API preservará `permissions` para os consumidores atuais.
+A Wiki usa o campo adicional `permissionsAvailable` da resposta do usuário autenticado. Com valor verdadeiro, aplicar as permissões informadas, inclusive a lista vazia confirmada. Com valor falso, aplicar a regra de indisponibilidade. A API preserva `permissions` para os consumidores atuais.
 
 A entrega exige checklist de revisão e validação automatizada da estrutura, dos metadados, das imagens e dos links. A revisão editorial confere se os passos ainda correspondem à aplicação.
 
