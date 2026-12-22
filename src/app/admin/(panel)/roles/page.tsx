@@ -1,3 +1,4 @@
+import { UserPanel } from "./user-panel";
 import { WikiHelp } from "@/components/WikiHelp";
 import { listRoles } from "@/lib/rbac";
 import { RoleForm } from "./role-form";
@@ -43,6 +44,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
           </table>
         </div>
       )}
+      <UserPanel roles={result.data.map(({ id, name, slug }) => ({ id, name, slug }))} help={<WikiHelp module="roles" guideId="roles-usuarios" />} />
     </>
   );
 }
