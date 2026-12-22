@@ -1,3 +1,4 @@
+import { rbacStatus } from '@/lib/rbac-access';
 import "server-only";
 import { redirect } from "next/navigation";
 import { can } from "@/lib/permissions";
@@ -14,7 +15,7 @@ export async function getVisibleGuides() {
     (permissionsAvailable === undefined && permissions.length === 0);
 
   return wikiGuides.filter(guide =>
-    unrestricted || guide.permissions.length === 0 ||
+    guide.permissions.includes("role:assign") ? rbacStatus(session) === 200 && guide.permissions.every(slug => can(permissions, slug)) : unrestricted || guide.permissions.length === 0 ||
     (permissions.length > 0 && guide.permissions.every(slug => can(permissions, slug)))
   ).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, "pt-BR"));
 }
