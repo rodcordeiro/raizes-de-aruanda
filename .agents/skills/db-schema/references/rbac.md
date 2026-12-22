@@ -1,6 +1,6 @@
 # RBAC contract
 
-Reviewed against the raizes.api checkout on 2026-09-21. This is a migration
+Reviewed against the raizes.api checkout on 2026-12-22. This is a migration
 and application review, not a new live database capture. The capture date
 in [tables.md](tables.md) remains unchanged.
 
@@ -15,8 +15,13 @@ in [tables.md](tables.md) remains unchanged.
 - Migration `src/core/database/migrations/1788210000000-rbac.ts` declares
   ON DELETE/UPDATE CASCADE for both join tables' foreign keys. Deleting a
   role removes its user and permission assignments, not users or permissions.
-- This management flow requires no new migration. Verify deployed foreign
-  keys before relying on cascade behavior if database drift is suspected.
+- SPEC-079 migration `src/core/database/migrations/1797465800000-rbac_versions.ts`
+  adds `tb_roles.version INT UNSIGNED NOT NULL DEFAULT 1` and
+  `tb_rbac_catalog` (InnoDB, primary key `id TINYINT UNSIGNED`,
+  `version INT UNSIGNED NOT NULL DEFAULT 1`). Application code locks
+  the seeded row id=1 before locking a role. Catalog creation advances
+  the catalog revision. Metadata or grant changes advance the role revision.
+  Audit records in `tb_audit_logs` share the mutation transaction.
 
 ## Constraints and authorization
 
@@ -50,10 +55,9 @@ Role slugs may be custom lowercase identifiers, up to 64 characters. Role
 names are nonempty, up to 100 characters. Existing admin/editor slugs remain
 accepted by POST /api/v1/users/:id/roles.
 
-Deleting roles or removing role:assign can remove the operator's own access.
-There is no reserved-role or last-administrator protection in this contract.
+The API blocks deleting assigned roles and removing the last user with exact role:assign across their roles. Physical foreign keys still cascade.
 Renaming a role may affect external consumers that compare role slugs.
 
-See [the endpoint contract](../../../../docs/rbac-api.md) for routes.
+See [the endpoint contract](../../../../api/docs/rbac-api.md) for routes.
 Source: RBAC service/controller, JWT strategy, and existing RBAC migration.
 Do not infer production deployment from these files.
