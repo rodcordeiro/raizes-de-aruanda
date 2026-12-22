@@ -1,5 +1,5 @@
 # SPEC-XIRE-DYNAMIC-WEB — Xirê dinâmico
-Status: requisitos Q1–Q30 aprovados; implementação pendente. Base: develop.
+Status — Q1–Q30 aprovadas. Implementação integrada no [PR #103](https://github.com/rodcordeiro/raizes-de-aruanda/pull/103). Validação integrada pendente em [#102](https://github.com/rodcordeiro/raizes-de-aruanda/issues/102).
 [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-XIRE-DYNAMIC-API.md) · [ADR](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0002-xire-dinamico.md)
 Substitui as regras de sequência fixa e fallback de SPEC-XIRE-WEB.md; preserva rota, acesso público e identidade visual.
 

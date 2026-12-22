@@ -1,6 +1,6 @@
 # SPEC-XIRE-WEB — Xirê da Casa
 
-Status: requisitos aprovados; implementação pendente.
+Status — Implementada no [PR #97](https://github.com/rodcordeiro/raizes-de-aruanda/pull/97). A [versão dinâmica](SPEC-XIRE-DYNAMIC-WEB.md) substituiu a sequência estática. Validação de resiliência em #96.
 Branch base: develop.
 
 ## Problema e solução
