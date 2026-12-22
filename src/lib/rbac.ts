@@ -15,13 +15,13 @@ export async function rbacRequest(path: string, init: RequestInit = {}) {
   if (rbacStatus(session) !== 200) {
     return Response.json({ message: "Acesso negado." }, { status: 403 });
   }
-  const response = await apiFetch("/api/v1/rbac" + path, { ...init, token: session.token, redirect: "error" });
+  const response = await apiFetch(path === "/users" ? "/api/v1/users" : "/api/v1/rbac" + path, { ...init, token: session.token, redirect: "error" });
   if (response.status === 401) redirect(await sessionRecoveryPath());
   return response;
 }
 
 /** Return a safe error for an unavailable service and preserve HTTP status codes. */
-async function readRbac<T>(path: string) {
+export async function readRbac<T>(path: string) {
   try {
     const response = await rbacRequest(path);
     if (!response.ok) return { ok: false as const, status: response.status, message: await readError(response) };
