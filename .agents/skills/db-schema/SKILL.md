@@ -12,7 +12,7 @@ description: >
 
 Read **[tables.md](references/tables.md)** before inventing column names, types, or joins.
 For role CRUD, user-role assignments or permission revocation, read
-**[rbac.md](references/rbac.md)** for the application contract and cascade behavior.
+**[rbac.md](references/rbac.md)** for the application contract and revision counters, transaction locks and cascade behavior.
 
 Do **not** re-DESCRIBE the live DB for routine CRUD unless the user reports schema drift or asks to refresh the skill.
 

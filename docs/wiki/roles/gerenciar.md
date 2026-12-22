@@ -23,4 +23,4 @@ A lista mostra a alteração salva. Uma nova role começa sem permissões.
 
 **Problemas comuns**
 
-Se o slug já existe, use outro. Se houver usuários vinculados, a exclusão será bloqueada. Em caso de falha de conexão, confira a lista antes de repetir a ação.
+Se o slug já existe, use outro. Se outra pessoa alterou a role enquanto você editava, nada será salvo: copie suas alterações e recarregue a página. Se houver usuários vinculados, a exclusão será bloqueada. Em caso de falha de conexão, confira a lista antes de repetir a ação.

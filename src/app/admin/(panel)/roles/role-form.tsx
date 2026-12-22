@@ -3,10 +3,10 @@
 import { useActionState, useState } from "react";
 import { submitRole } from "./actions";
 
-export function RoleForm({ id = null, name = "", slug = "", remove = false }: {
-  id?: number | null; name?: string; slug?: string; remove?: boolean;
+export function RoleForm({ id = null, version = null, name = "", slug = "", remove = false }: {
+  id?: number | null; version?: number | null; name?: string; slug?: string; remove?: boolean;
 }) {
-  const [state, action, pending] = useActionState(submitRole.bind(null, id, remove), { error: "" });
+  const [state, action, pending] = useActionState(submitRole.bind(null, id, version, remove), { error: "" });
   const [label, setLabel] = useState(name);
   const [key, setKey] = useState(slug);
   return (

@@ -16,7 +16,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
       <h1 className="admin-page-title">Editar role</h1>
       <WikiHelp module="roles" guideId="roles-gerenciar" />
       <p>{role.name} · Usuários vinculados: {role.userCount}</p>
-      <RoleForm id={role.id} name={role.name} slug={role.slug} />
+      <RoleForm id={role.id} version={role.version} name={role.name} slug={role.slug} />
       <WikiHelp module="roles" guideId="roles-permissoes" />
       {catalog.ok ? <GrantMatrix role={role} catalog={catalog.data} /> : (
         <p className="admin-alert admin-alert--error" role="alert">{catalog.message}</p>

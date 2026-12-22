@@ -52,7 +52,7 @@ DELETE is **200** with an empty body unless the resource file says **204**.
 | [health.md](references/health.md) | Liveness, `/health` |
 | [auth.md](references/auth.md) | Login, register, refresh, tokens |
 | [users.md](references/users.md) | `/users`, `/me`, profile, role assign by slug |
-| [rbac.md](references/rbac.md) | `/rbac`, role CRUD, permission grants, assign by id |
+| [rbac.md](references/rbac.md) | `/rbac`, role CRUD, versioned grant replacement, legacy grants, assign by id |
 | [categories.md](references/categories.md) | `/categories` |
 | [regencias.md](references/regencias.md) | `/regencias/current`, regência do ano |
 | [lines.md](references/lines.md) | `/lines` |
