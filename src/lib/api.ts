@@ -1,4 +1,4 @@
-import type { CurrentRegencia, XireSnapshot, AuditPage, Category, Line, Point, Rythm, User } from "@/lib/types";
+import type { Regencia, RegenciaHistory, CurrentRegencia, XireSnapshot, AuditPage, Category, Line, Point, Rythm, User } from "@/lib/types";
 
 const BASE = process.env.API_BASE_URL ?? "http://localhost:3333";
 
@@ -185,4 +185,31 @@ function isCurrentRegencia(data: unknown): data is CurrentRegencia {
     ids.add(regente.id);
   }
   return true;
+}
+
+/** Retorna somente os campos do contrato administrativo. */
+export async function readRegencia(response: Response, expectedId: number | undefined): Promise<Regencia> {
+  return parseRegencia(await readJson<Regencia>(response), expectedId);
+}
+
+function parseRegencia(data: Regencia, expectedId?: number): Regencia {
+  if (!Number.isSafeInteger(data.id) || data.id < 1 || (expectedId !== undefined && expectedId !== data.id) ||
+      !Number.isSafeInteger(data.version) || data.version < 1 ||
+      !isCurrentRegencia({ ano: data.ano, regencia: data })) {
+    throw new Error("Regência inválida.");
+  }
+  const { id, ano, version, orixas } = data;
+  return { id, ano, version, orixas: orixas.map(({ id, nome }) => ({ id, nome })) };
+}
+
+/** Rejeita histórico incoerente antes de sugerir um ano para cadastro. */
+export async function readRegenciaHistory(response: Response): Promise<RegenciaHistory> {
+  const { anoVigente, regencias } = await readJson<RegenciaHistory>(response);
+  if (!Number.isSafeInteger(anoVigente) || anoVigente < 1 || !Array.isArray(regencias) ||
+      regencias.some(r => r.ano > anoVigente + 1) ||
+      new Set(regencias.map(r => r.id)).size !== regencias.length ||
+      new Set(regencias.map(r => r.ano)).size !== regencias.length) {
+    throw new Error("Histórico de regências inválido.");
+  }
+  return { anoVigente, regencias: regencias.map(r => parseRegencia(r)).sort((a, b) => b.ano - a.ano) };
 }

@@ -79,3 +79,6 @@ export type CurrentRegencia = {
   ano: number;
   regencia: { orixas: Regente[] } | null;
 };
+
+export type Regencia = { id: number; ano: number; version: number; orixas: Regente[] };
+export type RegenciaHistory = { anoVigente: number; regencias: Regencia[] };
