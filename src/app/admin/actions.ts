@@ -96,6 +96,16 @@ export async function deletePoint(formData: FormData) {
   redirect("/admin/pontos?ok=Ponto excluído.");
 }
 
+/** Diferencia o v?nculo anual do conflito de vers?o do Xir?. */
+async function lineError(response: Response) {
+  const message = await readError(response);
+  if (response.status !== 409) return message;
+  if (message === "regencia_line_in_use" || message === "regencia_category_in_use") {
+    return "Este Orix? participa de uma reg?ncia. N?o ? poss?vel exclu?-lo ou mudar sua categoria.";
+  }
+  return "O Xir? foi alterado. Recarregue a p?gina antes de salvar novamente.";
+}
+
 export async function saveLine(_prev: FormState, formData: FormData): Promise<FormState> {
   const token = await tokenOrLogin();
   const id = String(formData.get("id") ?? "");

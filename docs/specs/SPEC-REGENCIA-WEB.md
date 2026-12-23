@@ -1,10 +1,24 @@
 # SPEC-REGENCIA-WEB — Regência anual da Casa
 
-Status — Q1–Q35 aprovadas. Implementação integrada no [PR #112](https://github.com/rodcordeiro/raizes-de-aruanda/pull/112). Validação integrada pendente em [#111](https://github.com/rodcordeiro/raizes-de-aruanda/issues/111).
+**Status — PENDENTE. Implementação parcial.** Q1–Q35 permanecem aprovadas. O [PR #112](https://github.com/rodcordeiro/raizes-de-aruanda/pull/112) entregou a consulta pública.
+
 [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) · [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md) · [Project #16](https://github.com/users/rodcordeiro/projects/16).
 
+## Pendências verificadas em 23/12/2026
+
+Base revisada em `develop` (`2cf56ce`). Os tickets #108–#110 aparecem encerrados no GitHub. O menu, a rota administrativa e as ações correspondentes continuam ausentes.
+
+- [x] **WEB-01.** A apresentação da home consulta `GET /api/v1/regencias/current`, distingue ausência de erro e preserva o catálogo. O guia `docs/wiki/catalogo/regencia.md` cobre a consulta pública.
+- [ ] **WEB-02 · acesso e histórico** ([#108](https://github.com/rodcordeiro/raizes-de-aruanda/issues/108)). Integrar os GET de lista e detalhe da API-03 ao cliente do servidor e tipar as respostas. Adicionar “Regência do Ano” no layout do painel e criar `/admin/regencias`. Exigir `regencia:read` no menu e no acesso direto. Exibir histórico decrescente, destaque do ano vigente informado pela API e estados distintos de vazio e erro.
+- [ ] **WEB-03 · cadastro** ([#109](https://github.com/rodcordeiro/raizes-de-aruanda/issues/109)). Com leitura e `regencia:create`, sugerir o próximo ano, permitir escolher e ordenar Orixás sem duplicação e enviar POST pela Server Action. Reaproveitar o padrão visual do editor de Xirê sem compartilhar sua ordem. Permitir reordenação por teclado e confirmar descarte de alterações.
+- [ ] **WEB-04 · edição e exclusão** ([#110](https://github.com/rodcordeiro/raizes-de-aruanda/issues/110)). Depende da API-04. Com leitura e `regencia:update`, manter o ano fixo e enviar PUT com versão e sequência completa. Com leitura e `regencia:delete`, confirmar ano e regentes antes de enviar DELETE com versão. Preservar o rascunho em conflito, oferecer recarga confirmada e atualizar o histórico após sucesso.
+- [ ] **WEB-02 a WEB-04 · autorização e ajuda.** Revalidar sessão e permissões literais em cada ação no servidor. Verificar a matriz RBAC após o registro dos quatro slugs na API. Tratar bloqueios por vínculo nas telas de linhas e categorias. Atualizar o catálogo HTTP, criar guias administrativos por tarefa e integrar ajuda contextual respeitando as permissões.
+- [ ] **WEB-05 · validação integrada** ([#111](https://github.com/rodcordeiro/raizes-de-aruanda/issues/111)). Após API-05, validar com API e MySQL isolados, incluindo permissões parciais, acesso direto, edição simultânea, recuperação de erros, teclado, largura de 370 px, build e regressão da home. Registrar evidências antes de publicar.
+
+A tela pode avançar com respostas simuladas do contrato aprovado. A publicação depende da API validada, com permissões e carga inicial conferidas.
+
 ## Problema e solução
-A home (Presentation em src/components/line-view.tsx) contém Regência de 2026: Omulu e Oxum de forma estática. Substituir apenas a fonte desse conteúdo e permitir gerenciamento anual no admin. Preservar a identidade do terreiro e a navegação do catálogo, sem alterar Xirê nem Ordem Ritualística.
+A home (Presentation em src/components/line-view.tsx) já consulta a regência vigente pela API. Falta permitir o gerenciamento anual no admin. Preservar a identidade do terreiro e a navegação do catálogo, sem alterar Xirê nem Ordem Ritualística.
 
 ## Histórias de usuário
 1. Como visitante, quero ver na home a regência do ano vigente, para conhecer os regentes da Casa.
@@ -24,7 +38,7 @@ A home (Presentation em src/components/line-view.tsx) contém Regência de 2026:
 15. Como usuário mobile ou de teclado, quero operar a lista sem depender de arrastar, para editar com acessibilidade.
 16. Como editor, quero distinguir erro de validação, indisponibilidade e falta de acesso, para recuperar o fluxo sem perder dados.
 
-## Implementação
+## Implementação prevista e comportamento público
 - Fonte única: [SPEC-REGENCIA-API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md). Consumir via src/lib/api.ts no servidor (apiFetch cache no-store, Bearer apenas para rotas administrativas), tipos em src/lib/types.ts, server actions no segmento protegido; não expor tokens no client. Validar shape de resposta: regência tem ano, ID/version positivos na área admin, orixas únicos e não vazios em ordem; presença explícita de regencia:null é a única ausência válida na home. AnoVigente vem da API (America/Sao_Paulo), não do relógio/browser. Sem cache de dados/render que atravesse virada.
 - Home src/app/page.tsx renderiza Presentation se não buscar; carregar GET /api/v1/regencias/current somente na apresentação. Tratar a consulta isoladamente (try/catch ou seam equivalente) sem afetar PublicShell, catálogo, links da ordem ritualística e Xirê. Em busca de linha/pontos, não exigir consulta de regência. Alterar Presentation para receber dados/estado em vez de hardcode de 2026; sem lista fictícia de fallback.
 - Mostrar Regência de {ano}: nomes na ordem da API, com separação natural em português (um nome; dois com e; N com vírgula e e antes do último). Nome atual do catálogo, sem inventar nomes/saudações; confirmar correspondência inequívoca pelo ID e nome normalizado (sameName em src/lib/format.ts) contra o catálogo já carregado, só então link /?buscar= com encodeURIComponent do nome; homônimo/ausente/inconsistente aparece como texto, não link. Preservar layout e tokens de docs/DESIGN.md; contraste e foco acessível, sem novos tokens nem mudanças globais. Estado sem configuração: Regência de {ano} ainda não definida. Erro de rede, HTTP inesperado ou contrato inválido: Não foi possível carregar a regência do ano. Não confundir os estados; resto da home disponível.
@@ -49,7 +63,7 @@ Usar seam de página/fluxo público e admin (componentes reais, respostas HTTP c
 9. npm run build, smoke integrado com a API de teste incluindo regência 2026 e histórico; confirmar tratamento dos 409 de vínculo de linha aplicáveis. Reportar testes executados/impedimentos; não declarar validações nesta fase.
 
 ## Dependências e rollout
-Implementação API (schema, permissões, carga inicial Q30, endpoint público/admin, guardas, auditoria, versionamento e testes) é pré-requisito para habilitar publicação web. Desenvolvimento pode usar fixtures do contrato, mas não habilitar funcionalidade pública/admin em produção contra API antiga. Publicar backend validado antes do frontend; se falha de API, home avisa indisponibilidade sem hardcode. Rollback web a versão anterior voltaria texto fixo e não refletiria edições, portanto comunicar limitação; preservar dados da API. Não autoriza execução de migrations/deploy produção. Sem tickets nesta etapa.
+Implementação API (schema, permissões, carga inicial Q30, endpoint público/admin, guardas, auditoria, versionamento e testes) é pré-requisito para habilitar publicação web. Desenvolvimento pode usar fixtures do contrato, mas não habilitar funcionalidade pública/admin em produção contra API antiga. Publicar backend validado antes do frontend; se falha de API, home avisa indisponibilidade sem hardcode. Em rollback da administração, preservar a consulta pública dinâmica e os dados da API. Não autoriza execução de migrations/deploy produção.
 
 ## Fora de escopo
 Página pública de histórico, publicar futuras antecipadamente, transcrições/observações do jogo, alterações no Xirê ou ordem ritualística, CRUD de categorias, mudanças globais de design system, novos mecanismos de auth/auditoria, alterações em API fora de [SPEC-REGENCIA-API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md), app mobile separado.

@@ -56,6 +56,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {can(session.permissions, "linha:update") ? (
               <a className="admin-nav__link" href="/admin/xire" aria-current={pathname.startsWith("/admin/xire") ? "page" : undefined}>Xirê</a>
             ) : null}
+            {session.permissionsAvailable !== false && session.permissions.includes("regencia:read") ? (
+              <a className="admin-nav__link" href="/admin/regencias" aria-current={pathname === "/admin/regencias" ? "page" : undefined}>Reg?ncia do Ano</a>
+            ) : null}
             {rbacLinks(session).map(({ href, label }) => (
               <a className="admin-nav__link" href={href} key={href} aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}>
                 {label}
