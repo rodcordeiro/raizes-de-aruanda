@@ -1,3 +1,4 @@
+import { rbacLinks } from "@/lib/rbac-access";
 import { logout } from "@/app/admin/actions";
 import { can, canReadCatalog } from "@/lib/permissions";
 import { getSession, sessionRecoveryPath } from "@/lib/session";
@@ -55,6 +56,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {can(session.permissions, "linha:update") ? (
               <a className="admin-nav__link" href="/admin/xire" aria-current={pathname.startsWith("/admin/xire") ? "page" : undefined}>Xirê</a>
             ) : null}
+            {rbacLinks(session).map(({ href, label }) => (
+              <a className="admin-nav__link" href={href} key={href} aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}>
+                {label}
+              </a>
+            ))}
             {showAudit ? (
               <a className="admin-nav__link" href="/admin/auditoria" aria-current={pathname.startsWith("/admin/auditoria") ? "page" : undefined}>
                 Auditoria

@@ -1,6 +1,6 @@
 # RBAC
 
-Reviewed 2026-09-21 from `rbac.controller.ts`, `role.dto.ts`,
+Reviewed 2026-12-22 from `rbac.controller.ts`, `role.dto.ts`,
 `upsert-permission.dto.ts`, `rbac.service.ts`. Class-wide Bearer + `role:assign`.
 Cascade semantics: `$db-schema` → `references/rbac.md`. Human notes: `docs/rbac-api.md`.
 
@@ -15,7 +15,7 @@ idempotent while the referenced rows exist.
 
 - **Auth:** Bearer + `role:assign`
 - **Params / body:** none
-- **200:** `{ id, slug, name }[]` ordered by slug
+- **200:** `{ id, slug, name, version, userCount }[]` ordered by slug
 
 ## POST /api/v1/rbac/roles
 
@@ -25,16 +25,17 @@ Creates a role with **no** permissions and **no** users.
 - **Body:**
   - `slug` (string, max 64) — `/^[a-z][a-z0-9_-]*$/`
   - `name` (string, trimmed, 1..100)
-- **201:** `{ id, slug, name }`
+- **201:** `{ id, slug, name, version }`
 - **409:** `Role slug already exists`
 
 ## PATCH /api/v1/rbac/roles/:id
 
 - **Auth:** Bearer + `role:assign`
 - **Params:** `id` — role id
-- **Body:** nonempty subset of `slug`, `name` (same constraints as create)
-- **200:** `{ id, slug, name }`
+- **Body:** at least one of `slug`, `name` (same constraints as create); optional `version` (positive int from the role detail)
+- **200:** `{ id, slug, name, version }`
 - **404:** `Role not found`
+- **409:** `Role slug already exists`, or `RBAC_VERSION_CONFLICT` with `currentVersion` when `version` is stale. Omitting `version` (legacy clients) skips the check
 
 ## DELETE /api/v1/rbac/roles/:id
 
@@ -44,7 +45,7 @@ Creates a role with **no** permissions and **no** users.
 - **204:** empty
 - **404:** `Role not found`
 
-Join-table rows cascade; users and permissions remain.
+A linked role returns 409 ROLE_IN_USE. Only grants cascade after the membership check.
 
 ## GET /api/v1/rbac/roles/:id/permissions
 
@@ -113,3 +114,44 @@ Upsert by unique slug; does not rename and does not grant the slug to any role.
   - `slug` (string, max 100) — `resource:action`,
     `/^[a-z][a-z0-9_-]*:[a-z][a-z0-9_-]*$/`
 - **200:** `{ id, slug }`
+
+## GET /api/v1/rbac/roles/:id
+
+Requires Bearer JWT and exact `role:assign`. Returns 200 with
+`{id,slug,name,version,userCount,catalogVersion,permissions:[{id,slug}]}`.
+The count covers assigned users. Grants are stored slugs, including any
+legacy wildcards. A missing role returns 404.
+
+## PUT /api/v1/rbac/roles/:id/permissions
+
+Requires Bearer JWT and exact `role:assign`. Send the complete desired set
+as `{"version":1,"catalogVersion":1,"permissionIds":[1,2]}`. Use the
+revisions from the detail response (positive unsigned INT) and unique,
+positive signed INT IDs. An empty array clears grants subject to protection.
+Returns 200 with `{id,version,permissions:[{id,slug}]}`. A changed set
+increments the role version once. Identical sets retain the version.
+
+Invalid bodies or wildcard targets return 400. Missing roles or permission
+IDs return 404. Conflicts return 409 with `code` and `message`.
+
+- `RBAC_VERSION_CONFLICT` includes `currentVersion`.
+- `RBAC_CATALOG_CONFLICT` includes `currentCatalogVersion`.
+- `RBAC_WILDCARD_UNRESOLVED` requires manual review of a legacy wildcard
+  with no matching explicit actions.
+- `LAST_ADMIN_PROTECTED` prevents losing the last effective administrator.
+
+Reload the role and catalog before retrying a conflict. The client expands
+legacy wildcards to explicit catalog entries for review. The guard uses
+exact slugs, so conversion can increase effective access. Future actions
+are never granted automatically.
+
+## Compatibility and atomicity
+
+The legacy grant and membership routes remain available. The last-user
+protection also applies to individual revocations. A role with users cannot
+be deleted (409 `ROLE_IN_USE` with `userCount`). Users retain permissions
+from other roles. User assignments do not bump the role version. Effective
+metadata or grant changes increment it. Creating a permission increments
+the catalog revision. Repeating an unchanged upsert produces no event.
+Changes and audit snapshots commit together. Audit failure rolls back
+links and revisions and returns a server error.

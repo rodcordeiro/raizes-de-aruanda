@@ -1,6 +1,6 @@
 # SPEC-REGENCIA-WEB — Regência anual da Casa
 
-Status: contrato Q1–Q35 aprovado; implementação não iniciada. Base: develop.
+Status — Q1–Q35 aprovadas. Implementação integrada no [PR #112](https://github.com/rodcordeiro/raizes-de-aruanda/pull/112). Validação integrada pendente em [#111](https://github.com/rodcordeiro/raizes-de-aruanda/issues/111).
 [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) · [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md) · [Project #16](https://github.com/users/rodcordeiro/projects/16).
 
 ## Problema e solução

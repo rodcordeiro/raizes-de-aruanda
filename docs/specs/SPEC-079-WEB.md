@@ -1,6 +1,6 @@
 # SPEC-079-WEB — Administração de roles e permissões
 
-Status: escopo aprovado; implementação não iniciada.
+Status: WEB-01 a WEB-06 implementadas. WEB-07 (acessibilidade, responsividade e segurança no navegador) pendente. Publicação em produção não verificada.
 Issue: https://github.com/rodcordeiro/raizes-de-aruanda/issues/79
 Repositório: rodcordeiro/raizes-de-aruanda; base de análise: develop.
 Contrato dependente: `rodcordeiro/raizes.api/docs/specs/SPEC-079-API.md` na branch `develop`.

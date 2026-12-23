@@ -89,6 +89,8 @@ Auth for admin (bcrypt in `password`).
 
 ## tb_roles
 
+SPEC-079 checkout supplement (2026-12-22, separate from the live capture): [version column and tb_rbac_catalog](rbac.md).
+
 | Column | Type | Null | Key | Default | Extra |
 | --- | --- | --- | --- | --- | --- |
 | id | int(11) | NO | PRI | NULL | auto_increment |
