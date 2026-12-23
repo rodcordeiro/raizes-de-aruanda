@@ -27,7 +27,8 @@ const proxy = http.createServer((req, res) => {
       return res.writeHead(status, {"content-type":"application/json"}).end("{}");
     }
   }
-  const upstream = http.request(api + req.url, {
+  const upstream = http.request(api, {
+    path: req.url,
     method: req.method,
     headers: { authorization: req.headers.authorization, ...(req.headers["content-type"] ? {"content-type": req.headers["content-type"]} : {}) },
   }, response => {
