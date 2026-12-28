@@ -1,21 +1,29 @@
 # SPEC-REGENCIA-WEB — Regência anual da Casa
 
-**Status — PENDENTE. Implementação parcial.** Q1–Q35 permanecem aprovadas. O [PR #112](https://github.com/rodcordeiro/raizes-de-aruanda/pull/112) entregou a consulta pública.
+**Status — EM REVISÃO. Implementada em `feat/regencia-admin`, sem publicação.** Q1–Q35 permanecem aprovadas. O [PR #112](https://github.com/rodcordeiro/raizes-de-aruanda/pull/112) entregou a consulta pública.
 
 [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) · [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md) · [Project #16](https://github.com/users/rodcordeiro/projects/16).
 
-## Pendências verificadas em 23/12/2026
+## Situação em 28/12/2026
 
-Base revisada em `develop` (`2cf56ce`). Os tickets #108–#110 aparecem encerrados no GitHub. O menu, a rota administrativa e as ações correspondentes continuam ausentes.
+- [x] **WEB-01.** Consulta pública na home.
+- [x] **WEB-02 a WEB-04.** Menu, histórico, cadastro, edição, exclusão, guias e ajuda contextual em `/admin/regencias`.
+- [x] **WEB-05.** Fluxo integrado com a API e o MySQL isolados, em Edge a 370 px e com captura em 1280 px.
 
-- [x] **WEB-01.** A apresentação da home consulta `GET /api/v1/regencias/current`, distingue ausência de erro e preserva o catálogo. O guia `docs/wiki/catalogo/regencia.md` cobre a consulta pública.
-- [ ] **WEB-02 · acesso e histórico** ([#108](https://github.com/rodcordeiro/raizes-de-aruanda/issues/108)). Integrar os GET de lista e detalhe da API-03 ao cliente do servidor e tipar as respostas. Adicionar “Regência do Ano” no layout do painel e criar `/admin/regencias`. Exigir `regencia:read` no menu e no acesso direto. Exibir histórico decrescente, destaque do ano vigente informado pela API e estados distintos de vazio e erro.
-- [ ] **WEB-03 · cadastro** ([#109](https://github.com/rodcordeiro/raizes-de-aruanda/issues/109)). Com leitura e `regencia:create`, sugerir o próximo ano, permitir escolher e ordenar Orixás sem duplicação e enviar POST pela Server Action. Reaproveitar o padrão visual do editor de Xirê sem compartilhar sua ordem. Permitir reordenação por teclado e confirmar descarte de alterações.
-- [ ] **WEB-04 · edição e exclusão** ([#110](https://github.com/rodcordeiro/raizes-de-aruanda/issues/110)). Depende da API-04. Com leitura e `regencia:update`, manter o ano fixo e enviar PUT com versão e sequência completa. Com leitura e `regencia:delete`, confirmar ano e regentes antes de enviar DELETE com versão. Preservar o rascunho em conflito, oferecer recarga confirmada e atualizar o histórico após sucesso.
-- [ ] **WEB-02 a WEB-04 · autorização e ajuda.** Revalidar sessão e permissões literais em cada ação no servidor. Verificar a matriz RBAC após o registro dos quatro slugs na API. Tratar bloqueios por vínculo nas telas de linhas e categorias. Atualizar o catálogo HTTP, criar guias administrativos por tarefa e integrar ajuda contextual respeitando as permissões.
-- [ ] **WEB-05 · validação integrada** ([#111](https://github.com/rodcordeiro/raizes-de-aruanda/issues/111)). Após API-05, validar com API e MySQL isolados, incluindo permissões parciais, acesso direto, edição simultânea, recuperação de erros, teclado, largura de 370 px, build e regressão da home. Registrar evidências antes de publicar.
+### Evidências
 
-A tela pode avançar com respostas simuladas do contrato aprovado. A publicação depende da API validada, com permissões e carga inicial conferidas.
+- Leitura isolada mostra o histórico sem ações. Sem leitura, a rota direta nega o acesso sem expor nomes. Sem a ação específica, `acao=cadastrar`, `editar` e `excluir` também negam.
+- Cadastro de dois Orixás pelo teclado, com foco visível, alvos de pelo menos 44 px e nenhuma rolagem horizontal. O arraste também reordena.
+- Em duas abas, a segunda recebeu o conflito, manteve o rascunho e pediu confirmação para recarregar ou sair. Permissão revogada antes de salvar resultou em recusa sem escrita.
+- Exclusão cancelada sem efeito e confirmada com atualização do histórico. Linha vinculada mostra a mensagem de regência.
+- Home igual a `/current`, sem o ano seguinte. Ausência e falha têm mensagens distintas na home e no painel.
+- `npm run build` com `NODE_ENV=production` e 31 testes locais aprovados.
+
+### Pendências
+
+- Não há tela de categorias na web. O 409 de categoria foi conferido somente na API.
+- Limite de requisições e queda de rede durante a gravação não foram exercitados no navegador. Falta conferência em aparelho físico.
+- Publicar a API validada antes da web. Consultar as pendências da [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md).
 
 ## Problema e solução
 A home (Presentation em src/components/line-view.tsx) já consulta a regência vigente pela API. Falta permitir o gerenciamento anual no admin. Preservar a identidade do terreiro e a navegação do catálogo, sem alterar Xirê nem Ordem Ritualística.
