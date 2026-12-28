@@ -32,7 +32,7 @@ cache of that HTTP contract. Column types live in `$db-schema`.
 | Prefix | `/api` + URI version `v1` → `/api/v1/...` except health |
 | Auth header | `Authorization: Bearer <accessToken>` |
 | Public | Handler `@Public()` skips JWT; other handlers on an `@Auth()` controller need Bearer |
-| Permissions | `@RequirePermissions('resource:action')` — exact slug, all listed, no wildcards |
+| Permissions | `@RequirePermissions('resource:action')` — exact slug, all listed, no wildcards; `@RequireAnyPermission(...)` accepts any one listed |
 | Validation | Global `ZodValidationPipe` on Zod DTOs; invalid input → **400** |
 | Exceptions | Nest JSON `{ statusCode, message, error }` |
 | Throttle | 10 requests / 30s (`ThrottlerGuard`) → **429** |
