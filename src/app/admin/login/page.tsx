@@ -5,7 +5,12 @@ import "@/styles/login.css";
 
 export const metadata = { title: "Entrar no admin — Raízes de Aruanda" };
 
-export default async function LoginPage() {
+const NOTICES = new Map([
+  ["sessao", "Sua sessão terminou. Entre novamente."],
+  ["saida", "Você saiu deste aparelho, mas não foi possível confirmar o encerramento da sessão no servidor."],
+]);
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
   const session = await getSession();
   if (session && !session.expired) {
     redirect("/admin/pontos");
@@ -13,7 +18,7 @@ export default async function LoginPage() {
 
   return (
     <main className="login-page">
-      <LoginForm />
+      <LoginForm notice={NOTICES.get((await searchParams).aviso ?? "")} />
     </main>
   );
 }

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { version as webVersion } from "../../../../package.json";
 import { apiFetch } from "@/lib/api";
 import { rbacLinks } from "@/lib/rbac-access";
-import { logout } from "@/app/admin/actions";
+import { LogoutForm } from "@/components/admin/logout-form";
 import { can, canReadCatalog } from "@/lib/permissions";
 import { getSession, sessionRecoveryPath } from "@/lib/session";
 import { headers } from "next/headers";
@@ -54,11 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <a className="admin-header__name" href="/admin/perfil" title="Meu perfil" aria-label="Meu perfil">
               {name}
             </a>
-            <form action={logout}>
-              <button className="admin-header__logout" type="submit">
-                Sair
-              </button>
-            </form>
+            <LogoutForm />
           </div>
         </div>
       </header>

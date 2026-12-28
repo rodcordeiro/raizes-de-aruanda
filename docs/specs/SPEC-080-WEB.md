@@ -2,7 +2,7 @@
 
 [Regras, histórias e aceite](../../../docs/specs/SPEC-080.md) · [Contrato da API](../../../api/docs/specs/SPEC-080-API.md) · [SPEC-079-WEB](SPEC-079-WEB.md) · [ADR de RBAC](../adr/0001-rbac-integrity.md) · [ADR de sessões](../../../api/docs/adr/0001-cadastro-unificado-sessoes-redis.md) · [Design system](../../../docs/design-system/Guidelines.md)
 
-**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). Implementação e validação integrada pendentes.
+**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). WEB-01 (#116) implementado em branch, sem publicação; ver [Sessão e coordenação entre abas](#web-01--sessão-e-coordenação-entre-abas-116). Implementação e validação integrada pendentes.
 
 ## Grilling SPEC-080 — rodada 1 aprovada (2026-12-17)
 
@@ -142,6 +142,47 @@ Para retirar o aviso, restaurar o arquivo pendente e publicar novamente.
 - O nome de quem aprovou não é exibido. Se a divulgação do encarregado for exigida, ela deve constar no texto aprovado.
 - O título da página, a descrição para buscadores e os subtítulos “Canal de atendimento” e “Como fazer um pedido” são rótulos de interface. Conferir na aprovação.
 - O link fica ao fim das páginas do catálogo público. Login, administração e definição de senha não o exibem; avaliar no ticket do convite.
+
+## WEB-01 — Sessão e coordenação entre abas (#116)
+
+**Estado:** implementado em branch, sem publicação. Funciona com a API nos modos `legacy` e `redis`. Validado com API **simulada**, sem Redis nem API real.
+
+### Contratos
+
+| Peça | Papel |
+| --- | --- |
+| `GET /admin/session/refresh?next=` | Página de recuperação. Não renova nem apaga cookies |
+| `GET /admin/session/state` | `{ state }`: `active`, `expired`, `missing` ou `unavailable`. Só leitura |
+| `POST /admin/session/state` | Renova. `{ state }`: `renewed` 200, `conflict` 409, `refused` 401, `unavailable` 503. Outra origem: 403 |
+| `src/lib/session-recovery.ts` | Coordenação no navegador: `recoverSession()`, `exclusive()` e `adminTarget()` |
+| `getSession()` | `null` sem access; `{ expired: true, unavailable }` quando não utilizável; senão, a sessão |
+| `readErrorCode(response)` | Lê o `code` da API sem consumir a resposta. `readError` já traduz os códigos de sessão |
+
+- **Sessão inválida e indisponibilidade:** somente 401 significa sessão perdida. 503, 429, 5xx, falha de rede e resposta malformada preservam os cookies e oferecem nova tentativa.
+- **Cookies:** o access vale 1 hora; o refresh, 15 dias no login e 10 na renovação. Só o sucesso da renovação grava cookies e só a saída os apaga. Uma recusa nunca os apaga, pois pode chegar depois de outra aba renovar ou entrar; o próximo login os substitui.
+- **Coordenação:** login, saída e renovação usam a mesma trava (Web Locks). O `BroadcastChannel` transmite só `"renewed"`. Em conflito, a aba relê a sessão por até 10 s e pede login se não houver recuperação.
+- **Sem Web Locks:** a rotação atômica da API decide. No modo legado, a aba perdedora recebe 401 sem `code`; por isso ainda relê a sessão por 3 s antes de pedir login.
+- **Resposta atrasada:** o servidor desiste da API em 8 s e a aba, em 10 s. A resposta de uma requisição abandonada não grava cookies.
+- **Origem:** o host de `Origin` precisa ser o de `X-Forwarded-Host` ou `Host`, a mesma exigência das Server Actions. O proxy precisa preservar um deles.
+- **Saída:** chama `POST /auth/logout`. Com o access vencido, renova antes para poder encerrar a sessão. Os cookies saem sempre; sem confirmação da API, o login avisa que o encerramento não foi confirmado.
+- **Troca de senha:** 503 `access_pending` orienta a não repetir a troca. A reforma do perfil é da WEB-02.
+
+### Testes
+
+`node --test tests/session-refresh.test.cjs` gera o build, sobe o Next de produção com a API simulada e usa Edge ou Chrome instalado (`BROWSER_PATH` para outro caminho). Sem navegador, o grupo das abas é pulado. `tests/support/app.cjs` traz `startApp()` para os próximos tickets: API com estado, falhas, atrasos e rotas extras (`api.routes`).
+
+### Hipóteses
+
+- Com a API fora, sair prioriza limpar o aparelho. A sessão pode continuar aberta no servidor até expirar.
+- Após a recuperação, a aba volta à página em que estava, sem os filtros da URL.
+- O refresh legado vale 10 dias, e o cookie do login, 15. Depois do décimo dia, a renovação é recusada e pede login.
+
+### Limites
+
+- A recuperação, o login e a saída agora dependem de JavaScript.
+- Sem Web Locks, um login simultâneo a uma renovação ainda pode ser sobrescrito dentro dos 10 s.
+- Uma Server Action enviada com a sessão vencida leva à recuperação, e o formulário precisa ser refeito, como antes.
+- Repetir com a API real e Redis antes do corte (API-17).
 
 ## Fora do escopo
 
