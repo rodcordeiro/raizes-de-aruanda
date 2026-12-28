@@ -108,9 +108,19 @@ Paleta light: fundo `bg`, tinta `text`/`muted`, sage `brand` para chrome e estad
 | YouTube | `--youtube` | `$color.youtube` | `#E53935` |
 | Sombra sheet | *(CSS hardcoded)* | `$color.shadow` | `#00000033` |
 | Fonte | `--font` | `$font.family` | Source Sans 3 |
-| Letra | `--letra-size` | `$font.size.letra` | 19px desktop |
+| Letra | `--letra-size` | `$font.size.letra` / `$font.size.letraMobile` | 19px / 18px |
+| Entrelinha da letra | `--letra-lh` | `$font.lineHeight.letra` / `$font.lineHeight.letraMobile` | 1.5 / 1.55 |
+| Título do cabeçalho | — | `$font.size.headerTitle` | 22px |
+| Nome da Linha | — | `$font.size.linhaNome` / `$font.size.linhaNomeMobile` | 32px / 36px |
+| Ritmo do Ponto | — | `$font.size.pontoRitmo` / `$font.size.pontoRitmoMobile` | 20px / 17px |
+| Chip / categoria | — | `$font.size.chip` / `$font.size.category` | 14px / 13px |
+| Pesos | — | `$font.weight.regular` / `semibold` / `bold` | 400 / 600 / 700 |
+| Raios | — | `$radius.sm` / `$radius.sheet` / `$radius.pill` | 8 / 16 / 999 |
 | Header H | `--header-height` | `$space.headerWeb` / `$space.headerMobile` | 64 / 60 |
-| Touch | `--touch` | — | 44px |
+| Touch | `--touch` | `$space.touch` | 44px |
+| Barra de chips mobile | — | `$space.chipBarMobile` | 68px |
+
+O pen.dev não aceita variáveis em largura e altura. Ao mudar uma medida `$space.*`, ajuste também os componentes que repetem o número. `$color.transparent` é técnico e só existe no Pencil.
 
 ### Named Rules (color)
 
@@ -246,7 +256,11 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ## Pointers
 
-- Pencil: [`docs/design/design.pen`](design/design.pen) (frames `*_v2`)
+- Pencil: [`docs/design/design.pen`](design/design.pen)
+  - `Público · atual`: início, linha, Xirê, ordem ritualística, estados e mobile. O Aviso de privacidade aguarda aprovação.
+  - `Admin · atual`: catálogo, Xirê, Regência do Ano, Roles, Permissões, Auditoria, Perfil, Wiki, Ajuda, estados e mobile.
+  - `Design system`: componentes reutilizáveis e tokens.
+  - `Histórico · v1, v2 e admin v1`: versões anteriores, só para consulta.
 - CSS: [`src/styles/main.css`](../src/styles/main.css), [`mobile.css`](../src/styles/mobile.css), [`print.css`](../src/styles/print.css)
 - Glossário: [`CONTEXT.md`](../CONTEXT.md)
 - Markup: `src/app/page.tsx`, `src/components/`
