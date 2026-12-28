@@ -1,7 +1,12 @@
 import { PublicShell } from "@/components/public-shell";
 import { getLines } from "@/lib/api";
+import { publicMetadata } from "@/lib/metadata";
 
-export const metadata = { title: "Ordem ritualística — Raízes de Aruanda" };
+export const metadata = publicMetadata({
+  title: "Ordem ritualística",
+  description: "A ordem ritualística de abertura das giras no terreiro Raízes de Aruanda: referência para a Curimba e os filhos da casa.",
+  path: "/ordem-ritualistica",
+});
 
 export default async function OrdemPage() {
   const lines = await getLines();
