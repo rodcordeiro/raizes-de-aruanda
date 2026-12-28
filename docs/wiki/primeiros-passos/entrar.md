@@ -7,7 +7,7 @@ order: 14
 permissions: []
 keywords: ["login","acesso"]
 related: []
-updatedAt: 2026-12-18
+updatedAt: 2026-12-28
 ---
 
 Tenha em mãos seu usuário e senha.
@@ -21,4 +21,7 @@ A área administrativa abre com seu nome no cabeçalho.
 
 **Se precisar de ajuda**
 
-Confira a digitação. Se continuar sem acesso, procure a administração.
+- **Usuário ou senha inválidos:** confira a digitação. Se continuar sem acesso, procure a administração.
+- **O acesso está temporariamente indisponível** ou **Seu acesso está sendo atualizado:** aguarde alguns minutos e tente de novo. Sua senha não precisa ser trocada.
+- **Recuperar acesso:** esta tela aparece quando o painel precisa confirmar seu acesso. Aguarde e a página em que você estava abre de novo. Se aparecer **Tentar novamente**, espere um pouco e selecione o botão.
+- **Sua sessão terminou:** informe o usuário e a senha outra vez. Alterações que ainda não tinham sido salvas precisam ser refeitas.

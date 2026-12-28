@@ -126,3 +126,24 @@
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+.login-notice {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.login-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.login-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

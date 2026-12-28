@@ -22,6 +22,7 @@ export async function changeRegencia(change: Change): Promise<Result> {
   const denied = "Acesso negado. Confira suas permissões.";
   try {
     const session = await getSession();
+    if (session?.expired && session.unavailable) return { error: "Não foi possível confirmar seu acesso. A alteração não foi enviada. Tente novamente em instantes." };
     if (!session || session.expired) return { error: expired };
     if (!change || !["create", "update", "delete"].includes(change.action)) return { error: invalid };
     if (session.permissionsAvailable === false || !session.permissions.includes("regencia:read") ||

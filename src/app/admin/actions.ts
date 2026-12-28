@@ -2,8 +2,10 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { apiFetch, readError } from "@/lib/api";
-import { ACCESS_COOKIE, REFRESH_COOKIE, getSession, sessionRecoveryPath, tokenCookie } from "@/lib/session";
+import { apiFetch, readError, readErrorCode } from "@/lib/api";
+import {
+  ACCESS_COOKIE, clearTokens, endSession, getSession, isTokenPair, LOGIN_MAX_AGE, REFRESH_COOKIE, sessionRecoveryPath, storeTokens,
+} from "@/lib/session";
 import { isFuncao } from "@/lib/types";
 
 type FormState = { error: string };
@@ -19,31 +21,35 @@ async function tokenOrLogin() {
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
   const username = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const response = await apiFetch("/api/v1/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ username, password }),
-  });
+  let response: Response;
+  try {
+    response = await apiFetch("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+  } catch {
+    return { error: "Não foi possível entrar agora. Aguarde um pouco e tente novamente." };
+  }
 
   if (!response.ok) {
     return { error: response.status === 401 ? "Usuário ou senha inválidos." : await readError(response) };
   }
 
-  const body = (await response.json()) as { accessToken?: string; refreshToken?: string };
-  if (!body.accessToken || !body.refreshToken) {
+  const body: unknown = await response.json().catch(() => null);
+  if (!isTokenPair(body)) {
     return { error: "Não foi possível entrar." };
   }
 
-  const jar = await cookies();
-  jar.set(ACCESS_COOKIE, body.accessToken, tokenCookie(60 * 60));
-  jar.set(REFRESH_COOKIE, body.refreshToken, tokenCookie(60 * 60 * 24 * 10));
+  storeTokens(await cookies(), body, LOGIN_MAX_AGE);
   redirect("/admin/pontos");
 }
 
+/** Sai deste navegador mesmo sem a API, avisando quando ela não confirmou o encerramento. */
 export async function logout() {
   const jar = await cookies();
-  jar.set(ACCESS_COOKIE, "", tokenCookie(0));
-  jar.set(REFRESH_COOKIE, "", tokenCookie(0));
-  redirect("/admin/login");
+  const confirmed = await endSession(jar.get(ACCESS_COOKIE)?.value, jar.get(REFRESH_COOKIE)?.value);
+  clearTokens(jar);
+  redirect(confirmed ? "/admin/login" : "/admin/login?aviso=saida");
 }
 
 export async function savePoint(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -215,6 +221,9 @@ export async function saveProfile(_prev: FormState, formData: FormData): Promise
   });
 
   if (!response.ok) {
+    if (newPassword !== "" && (await readErrorCode(response)) === "access_pending") {
+      return { error: "A senha pode já ter sido trocada, mas seu acesso ainda está sendo atualizado. Não repita a troca. Aguarde alguns minutos e entre com a senha nova; se ela não funcionar, use a anterior." };
+    }
     return { error: await readError(response) };
   }
 
