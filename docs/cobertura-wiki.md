@@ -52,3 +52,4 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 ## Publicação e reversão
 
 Concluir os itens humanos acima e validar em ambiente integrado. Publicar a API antes da web. Conferir uma conta sem permissões e outra com acesso ao cadastro. Para reverter guias, recuperar a versão compatível no Git e gerar nova imagem. Se a API voltar ao contrato anterior, a web filtra listas preenchidas e exibe todos os guias em sessões válidas com lista vazia ou ausente. Conferir novamente a visibilidade.
+- [ ] Criar o guia do aviso de privacidade quando `/privacidade` for publicada. Bloqueado pela aprovação de P10 e P11 ([SPEC-080-WEB](specs/SPEC-080-WEB.md), WEB-11).

@@ -8,6 +8,7 @@ Next.js App Router em `src/`. Cliente HTTP de raizes.api. Sem PHP no tree.
 | --- | --- |
 | `src/app/page.tsx` | Home: `?buscar=` → Linha, chips, Pontos |
 | `src/app/ordem-ritualistica/page.tsx` | Texto estático da ordem |
+| `src/app/privacidade/page.tsx` | Aviso de privacidade; 404 até a aprovação (`src/content/aviso-privacidade.json`) |
 | `src/app/layout.tsx` | Root layout, fonte, `force-dynamic` |
 | `src/components/public-shell.tsx` | Header + nav por categoria |
 | `src/components/catalog-client.tsx` | Menu, filtro, chips (client) |
@@ -37,7 +38,7 @@ Next.js App Router em `src/`. Cliente HTTP de raizes.api. Sem PHP no tree.
 | `src/components/admin/` | Forms e lista |
 | `src/styles/admin.css` | Shell admin |
 | `src/styles/login.css` | Login |
-| `src/middleware.ts` | Header `x-pathname` para nav ativa |
+| `src/middleware.ts` | Header `x-pathname` para nav ativa; 404 de `/privacidade` sem aprovação |
 
 ## Lib
 

@@ -148,6 +148,10 @@
     padding: 1.5rem 1rem 2rem;
   }
 
+  .public-legal {
+    padding: 0 1rem 1rem;
+  }
+
   .doc-page h1 {
     font-size: 1.5rem;
   }
