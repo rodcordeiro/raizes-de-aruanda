@@ -3,7 +3,7 @@ import { LineView, Presentation } from "@/components/line-view";
 import { PublicShell } from "@/components/public-shell";
 import { getCurrentRegencia, getLines, getPoints } from "@/lib/api";
 import { sameName } from "@/lib/format";
-import { publicMetadata } from "@/lib/metadata";
+import { organizationJsonLd, publicMetadata } from "@/lib/metadata";
 
 type HomeProps = { searchParams: Promise<{ buscar?: string }> };
 
@@ -38,6 +38,9 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
   return (
     <PublicShell lines={lines} activeName={selected?.nome}>
+      {buscar ? null : (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }} />
+      )}
       {buscar ? <LineView line={selected} points={points} fallbackName={buscar} /> : <Presentation currentRegencia={regencia} lines={lines} />}
     </PublicShell>
   );
