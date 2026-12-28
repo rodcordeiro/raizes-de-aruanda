@@ -1,6 +1,6 @@
 # SPEC-REGENCIA-WEB — Regência anual da Casa
 
-**Status — EM REVISÃO. Implementada em `feat/regencia-admin`, sem publicação.** Q1–Q35 permanecem aprovadas. O [PR #112](https://github.com/rodcordeiro/raizes-de-aruanda/pull/112) entregou a consulta pública.
+**Status — PUBLICADA E VALIDADA em 28/12/2026.** Validação em produção confirmada pelo responsável. Q1–Q35 permanecem aprovadas. O [PR #112](https://github.com/rodcordeiro/raizes-de-aruanda/pull/112) entregou a consulta pública. O [PR #139](https://github.com/rodcordeiro/raizes-de-aruanda/pull/139) entregou a administração.
 
 [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) · [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md) · [Project #16](https://github.com/users/rodcordeiro/projects/16).
 
@@ -9,6 +9,7 @@
 - [x] **WEB-01.** Consulta pública na home.
 - [x] **WEB-02 a WEB-04.** Menu, histórico, cadastro, edição, exclusão, guias e ajuda contextual em `/admin/regencias`.
 - [x] **WEB-05.** Fluxo integrado com a API e o MySQL isolados, em Edge a 370 px e com captura em 1280 px.
+- [x] **Publicação.** Em produção. Em 28/12/2026, a home exibe “Regência de 2026: Omulu e Oxum”, com link para cada Orixá.
 
 ### Evidências
 
@@ -23,10 +24,10 @@
 
 - Não há tela de categorias na web. O 409 de categoria foi conferido somente na API.
 - Limite de requisições e queda de rede durante a gravação não foram exercitados no navegador. Falta conferência em aparelho físico.
-- Publicar a API validada antes da web. Consultar as pendências da [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md).
+- Consultar também as pendências da [Spec API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md).
 
 ## Problema e solução
-A home (Presentation em src/components/line-view.tsx) já consulta a regência vigente pela API. Falta permitir o gerenciamento anual no admin. Preservar a identidade do terreiro e a navegação do catálogo, sem alterar Xirê nem Ordem Ritualística.
+A home (Presentation em src/components/line-view.tsx) consulta a regência vigente pela API. O gerenciamento anual fica no admin. Preservar a identidade do terreiro e a navegação do catálogo, sem alterar Xirê nem Ordem Ritualística.
 
 ## Histórias de usuário
 1. Como visitante, quero ver na home a regência do ano vigente, para conhecer os regentes da Casa.
