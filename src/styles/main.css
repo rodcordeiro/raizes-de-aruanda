@@ -264,6 +264,37 @@ a:focus-visible {
   color: var(--text);
 }
 
+.doc-page h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.doc-page section {
+  overflow-wrap: anywhere;
+}
+
+.doc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.doc-link:focus-visible {
+  outline: 2px solid var(--text-muted);
+  outline-offset: 2px;
+}
+
+.public-legal {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 2.5rem 1rem;
+  font-size: 1rem;
+}
+
 .doc-page .ordem-passos {
   margin: 0 0 1rem;
   padding-left: 1.5rem;

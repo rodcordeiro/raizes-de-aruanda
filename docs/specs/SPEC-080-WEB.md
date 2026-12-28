@@ -108,6 +108,41 @@ Testar pela interface com API integrada e dados sintéticos. Cobrir A01–15 e A
 
 Cobrir os efeitos de A16–32 com duas abas e dois dispositivos, convite reemitido, resposta perdida e interrupção do Redis. Validar catálogo público, perfil e administração RBAC após o corte. Coordenar a mudança de cookies com a API antes da ativação das telas. Para reversão, retirar entradas e ações novas e manter cliente compatível com a sessão vigente. Nunca reativar credenciais ou cookies antigos.
 
+## WEB-11 — Página pública de privacidade (#115)
+
+**Estado:** estrutura implementada em branch, sem publicação. Texto, canal, procedimento, responsável e data seguem pendentes da aprovação humana de P10 e P11 (API-19, `docs/privacidade/SPEC-080-tratamento-e-decisoes.md` no repositório da API). Enquanto isso, `/privacidade` responde 404 e nenhuma página exibe o link. O projeto não tem sitemap; se um for criado, incluir a rota somente quando `getPrivacyNotice()` retornar o aviso.
+
+- **Fonte única:** `src/content/aviso-privacidade.json`. `src/lib/privacy-notice.ts` valida o conteúdo; página, link do `PublicShell` e middleware consultam só `getPrivacyNotice()`.
+- **404 real:** o `loading.tsx` da raiz inicia o streaming com status 200, por isso o middleware responde 404 antes da renderização. A página também chama `notFound()`.
+- **Disponibilidade:** o aviso abre sem login e mesmo com a API fora; nesse caso, só a navegação por linhas fica vazia.
+
+### Como publicar após a aprovação
+
+1. Obter o registro de aprovação de P10 e P11 e confirmar que o canal recebe mensagens e tem quem responda.
+2. Preencher `src/content/aviso-privacidade.json` com o texto aprovado, sem alterar a redação. Todos os campos são obrigatórios:
+
+   | Campo | Conteúdo |
+   | --- | --- |
+   | `situacao` | `"aprovado"` (qualquer outro valor bloqueia) |
+   | `aprovacao.responsavel` | Quem aprovou. Fica no repositório e não aparece na página |
+   | `aprovacao.data` | `AAAA-MM-DD`, até hoje em São Paulo. Aparece na página |
+   | `canal.email` | E-mail institucional validado |
+   | `secoes` | Lista de `{ "titulo": "...", "paragrafos": ["..."] }`, em texto simples |
+   | `procedimento` | Lista ordenada de passos para o titular |
+
+3. Executar `node --test tests/privacidade.test.cjs`. O teste falha se o arquivo estiver aprovado e incompleto, ou pendente com conteúdo parcial.
+4. Incrementar a versão, gerar o build e publicar pelo fluxo normal. Nenhuma outra mudança de código é necessária.
+5. Em janela anônima, localizar o link em uma página pública e comparar texto, canal e passos com a versão aprovada.
+6. Criar o guia da Wiki conforme a pendência em [cobertura da Wiki](../cobertura-wiki.md).
+
+Para retirar o aviso, restaurar o arquivo pendente e publicar novamente.
+
+### Hipóteses
+
+- O nome de quem aprovou não é exibido. Se a divulgação do encarregado for exigida, ela deve constar no texto aprovado.
+- O título da página, a descrição para buscadores e os subtítulos “Canal de atendimento” e “Como fazer um pedido” são rótulos de interface. Conferir na aprovação.
+- O link fica ao fim das páginas do catálogo público. Login, administração e definição de senha não o exibem; avaliar no ticket do convite.
+
 ## Fora do escopo
 
 Sem painel de operações do cron, recuperação pública do administrador, manutenção de catálogos de cargos, gestão de candidatos, aprovação pelo próprio filho ou aplicativo móvel. Não publicar aviso ou canal fictício. As exclusões da SPEC-080 também se aplicam.

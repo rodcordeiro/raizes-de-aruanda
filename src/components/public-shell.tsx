@@ -1,5 +1,6 @@
 import { CatalogClient } from "@/components/catalog-client";
 import { CloseIcon, MenuIcon } from "@/components/icons";
+import { getPrivacyNotice, PRIVACY_PATH } from "@/lib/privacy-notice";
 import type { Line } from "@/lib/types";
 
 function groupLines(lines: Line[]) {
@@ -41,7 +42,16 @@ export function PublicShell({
           <MenuIcon />
         </button>
       </header>
-      <main id="main">{children}</main>
+      <main id="main">
+        {children}
+        {getPrivacyNotice() ? (
+          <div className="public-legal">
+            <a className="doc-link" href={PRIVACY_PATH}>
+              Aviso de privacidade
+            </a>
+          </div>
+        ) : null}
+      </main>
       <div className="nav-scrim" id="nav-scrim" hidden />
       <aside id="nav-sheet" className="nav-sheet" aria-label="Navegação por linhas">
         <div className="nav-sheet-handle" aria-hidden="true" />

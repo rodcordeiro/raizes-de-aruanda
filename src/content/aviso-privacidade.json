@@ -1,0 +1,7 @@
+{
+  "situacao": "pendente",
+  "aprovacao": { "responsavel": null, "data": null },
+  "canal": { "email": null },
+  "secoes": [],
+  "procedimento": []
+}
