@@ -316,7 +316,7 @@ Rodada 2 aprovada: saudações obtidas da API; orixás ausentes do catálogo per
 - Auditoria segue a política de retenção existente. A ausência de regência no ano vigente é distinta de falha de consulta.
 - Histórico administrativo ordenado do ano mais recente ao mais antigo, com a regência vigente destacada; edição em lista ordenável no padrão do Xirê.
 
-Especificações aprovadas: [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md), [SPEC-REGENCIA-API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) e [SPEC-REGENCIA-WEB](https://github.com/rodcordeiro/raizes-de-aruanda/blob/develop/docs/specs/SPEC-REGENCIA-WEB.md). Implementação pendente.
+Especificações aprovadas: [ADR 0003](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/adr/0003-regencia-anual.md), [SPEC-REGENCIA-API](https://github.com/rodcordeiro/raizes.api/blob/develop/docs/specs/SPEC-REGENCIA-API.md) e [SPEC-REGENCIA-WEB](https://github.com/rodcordeiro/raizes-de-aruanda/blob/develop/docs/specs/SPEC-REGENCIA-WEB.md). Implementação concluída no checkout em 28/12/2026. Publicação pendente.
 
 ## Filhos da casa — decisões da SPEC-080, rodada 1 (2026-12-17)
 

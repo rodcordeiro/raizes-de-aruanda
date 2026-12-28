@@ -1,0 +1,53 @@
+.regencias {
+  max-width: 48rem;
+  overflow-wrap: anywhere;
+}
+
+.regencias__entry,
+.regencias__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.regencias__entry {
+  justify-content: space-between;
+  padding: 1rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.regencias__entry[data-current="true"] {
+  background: var(--active-tint);
+  border-inline-start: 3px solid var(--brand);
+}
+
+.regencias__entry h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.regencias__entry p {
+  margin: 0.25rem 0 0;
+}
+
+.regencias .admin-field {
+  min-width: 0;
+}
+
+.regencias #regencia-year {
+  max-width: 10rem;
+}
+
+.regencias .admin-xire__grip {
+  min-width: var(--touch);
+}
+
+.regencias .admin-xire__row {
+  grid-template-columns: var(--touch) max-content minmax(0, 1fr) auto;
+}
+
+.regencias :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
