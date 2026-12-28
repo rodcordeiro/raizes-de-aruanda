@@ -49,7 +49,7 @@ DELETE is **200** with an empty body unless the resource file says **204**.
 
 | Resource | Load when |
 | --- | --- |
-| [health.md](references/health.md) | Liveness, `/health` |
+| [health.md](references/health.md) | Liveness and API version, `/api/health` |
 | [auth.md](references/auth.md) | Login, register, refresh, tokens |
 | [users.md](references/users.md) | `/users`, `/me`, profile, role assign by slug |
 | [rbac.md](references/rbac.md) | `/rbac`, role CRUD, versioned grant replacement, legacy grants, assign by id |
