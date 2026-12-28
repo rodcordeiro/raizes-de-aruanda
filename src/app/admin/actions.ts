@@ -96,6 +96,16 @@ export async function deletePoint(formData: FormData) {
   redirect("/admin/pontos?ok=Ponto excluído.");
 }
 
+/** Diferencia o vínculo anual do conflito de versão do Xirê. */
+async function lineError(response: Response) {
+  const message = await readError(response);
+  if (response.status !== 409) return message;
+  if (message === "regencia_line_in_use" || message === "regencia_category_in_use") {
+    return "Este Orixá participa de uma regência. Não é possível excluí-lo ou mudar sua categoria.";
+  }
+  return "O Xirê foi alterado. Recarregue a página antes de salvar novamente.";
+}
+
 export async function saveLine(_prev: FormState, formData: FormData): Promise<FormState> {
   const token = await tokenOrLogin();
   const id = String(formData.get("id") ?? "");
@@ -133,7 +143,7 @@ export async function saveLine(_prev: FormState, formData: FormData): Promise<Fo
   }); } catch { return {error:"Não foi possível salvar a linha."}; }
 
   if (!response.ok) {
-    return { error: response.status === 409 ? "O Xirê foi alterado. Recarregue a página antes de salvar novamente." : await readError(response) };
+    return { error: await lineError(response) };
   }
 
   redirect("/admin/linhas?ok=Linha salva.");
@@ -144,7 +154,7 @@ export async function deleteLine(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const response = await apiFetch(`/api/v1/lines/${id}`, { method: "DELETE", token });
   if (!response.ok) {
-    redirect(`/admin/linhas/${id}/excluir?erro=${encodeURIComponent(await readError(response))}`);
+    redirect(`/admin/linhas/${id}/excluir?erro=${encodeURIComponent(await lineError(response))}`);
   }
   redirect("/admin/linhas?ok=Linha excluída.");
 }

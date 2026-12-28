@@ -32,7 +32,7 @@ cache of that HTTP contract. Column types live in `$db-schema`.
 | Prefix | `/api` + URI version `v1` → `/api/v1/...` except health |
 | Auth header | `Authorization: Bearer <accessToken>` |
 | Public | Handler `@Public()` skips JWT; other handlers on an `@Auth()` controller need Bearer |
-| Permissions | `@RequirePermissions('resource:action')` — exact slug, all listed, no wildcards |
+| Permissions | `@RequirePermissions('resource:action')` — exact slug, all listed, no wildcards; `@RequireAnyPermission(...)` accepts any one listed |
 | Validation | Global `ZodValidationPipe` on Zod DTOs; invalid input → **400** |
 | Exceptions | Nest JSON `{ statusCode, message, error }` |
 | Throttle | 10 requests / 30s (`ThrottlerGuard`) → **429** |
@@ -54,7 +54,7 @@ DELETE is **200** with an empty body unless the resource file says **204**.
 | [users.md](references/users.md) | `/users`, `/me`, profile, role assign by slug |
 | [rbac.md](references/rbac.md) | `/rbac`, role CRUD, versioned grant replacement, legacy grants, assign by id |
 | [categories.md](references/categories.md) | `/categories` |
-| [regencias.md](references/regencias.md) | `/regencias/current`, regência do ano |
+| [regencias.md](references/regencias.md) | `/regencias`, `/regencias/current`, regência anual |
 | [lines.md](references/lines.md) | `/lines` |
 | [rythms.md](references/rythms.md) | `/rythm` (singular) |
 | [points.md](references/points.md) | `/points` |

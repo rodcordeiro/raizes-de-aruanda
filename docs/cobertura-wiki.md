@@ -28,6 +28,10 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 | Consulta pela Wiki | [Como consultar o Xirê?](wiki/catalogo/xire.md) | Geral |
 | Consulta pela Wiki | [Como consultar a ordem ritualística?](wiki/catalogo/ordem.md) | Geral |
 | Consulta pela Wiki | [Como consultar a regência do ano?](wiki/catalogo/regencia.md) | Geral |
+| /admin/regencias | [Como consultar a regência de cada ano?](wiki/regencias/consultar.md) | regencia:read |
+| /admin/regencias?acao=cadastrar | [Como cadastrar a regência do ano?](wiki/regencias/cadastrar.md) | regencia:read e regencia:create |
+| /admin/regencias?acao=editar | [Como corrigir a ordem dos regentes?](wiki/regencias/editar.md) | regencia:read e regencia:update |
+| /admin/regencias?acao=excluir | [Como excluir uma regência?](wiki/regencias/excluir.md) | regencia:read e regencia:delete |
 
 ## Checklist de publicação
 

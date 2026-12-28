@@ -3,6 +3,7 @@ import type { WikiGuide } from "@/lib/wiki/index";
 const names: Record<string, string> = {
   "primeiros-passos": "Primeiros passos",
   xire: "Xirê",
+  regencias: "Regência do Ano",
   auditoria: "Auditoria",
   catalogo: "Catálogo",
 };
