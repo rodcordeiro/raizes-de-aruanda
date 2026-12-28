@@ -1,9 +1,34 @@
+import type { Metadata } from "next";
 import { LineView, Presentation } from "@/components/line-view";
 import { PublicShell } from "@/components/public-shell";
 import { getCurrentRegencia, getLines, getPoints } from "@/lib/api";
 import { sameName } from "@/lib/format";
+import { publicMetadata } from "@/lib/metadata";
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ buscar?: string }> }) {
+type HomeProps = { searchParams: Promise<{ buscar?: string }> };
+
+/** Usa o nome da linha buscada nas tags; sem linha correspondente ou com a API fora, vale o padrão da home. */
+export async function generateMetadata({ searchParams }: HomeProps): Promise<Metadata> {
+  const { buscar = "" } = await searchParams;
+  const lines = buscar ? await getLines().catch(() => []) : [];
+  const line = lines.find((item) => sameName(item.nome, buscar));
+
+  if (!line) {
+    return publicMetadata({
+      title: "Pontos de Umbanda",
+      description: "Catálogo de pontos da Curimba do terreiro Raízes de Aruanda.",
+      path: "/",
+    });
+  }
+
+  return publicMetadata({
+    title: `Pontos de ${line.nome}`,
+    description: `Pontos de ${line.nome} no catálogo da Curimba do terreiro Raízes de Aruanda.`,
+    path: `/?buscar=${encodeURIComponent(line.nome)}`,
+  });
+}
+
+export default async function HomePage({ searchParams }: HomeProps) {
   const { buscar = "" } = await searchParams;
   const lines = await getLines();
   const selected = buscar ? lines.find((line) => sameName(line.nome, buscar)) ?? null : null;
