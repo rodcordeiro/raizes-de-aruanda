@@ -1,9 +1,14 @@
 import { PublicShell } from "@/components/public-shell";
 import { getLines } from "@/lib/api";
 import { sameName } from "@/lib/format";
+import { publicMetadata } from "@/lib/metadata";
 import type { Line } from "@/lib/types";
 
-export const metadata = { title: "Xirê da Casa — Raízes de Aruanda" };
+export const metadata = publicMetadata({
+  title: "Xirê da Casa",
+  description: "A ordem de saudação dos orixás no Xirê, de acordo com os fundamentos do terreiro Raízes de Aruanda.",
+  path: "/xire",
+});
 
 import { orderedXire } from "@/lib/xire";
 
