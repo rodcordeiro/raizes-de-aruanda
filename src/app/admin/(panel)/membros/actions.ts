@@ -1,6 +1,6 @@
 "use server";
 
-import { getMember, getMemberCatalog, isId, listMembers, mutateMember, orRecover, type MutationResult } from "@/lib/member-api";
+import { getMember, getMemberCatalog, issueMemberInvitation, isId, listMembers, mutateMember, orRecover, type MutationResult } from "@/lib/member-api";
 import type { MemberPermission } from "@/lib/member-access";
 import {
   ACCESS_ACTIONS, FORM_TRANSITIONS, changedPayload, civilToday, createPayload, DRAFT_FIELDS, readGuides, readIds, writeGuides, writeIds, type AccessAction, type Draft, type DraftField, type MemberFilters, type TransitionCommand,
@@ -73,4 +73,10 @@ export async function reloadCatalog() {
 /** Relê a ficha sem sair da página, inclusive com a sessão vencida, para preservar o rascunho. */
 export async function reloadMember(id: number) {
   return isId(id) ? getMember(id) : { ok: false as const, kind: "missing" as const, message: "Cadastro inválido." };
+}
+
+/** A emissão não é idempotente: não repetir automaticamente após resposta perdida. */
+export async function issueInvitation(id: number, revision: number, username: string) {
+  if (!isId(id) || !isId(revision) || typeof username !== "string" || username.trim().length > 255 || /\s/.test(username.trim())) return { ok: false as const, kind: "invalid" as const, message: "Informe um nome de usuário sem espaços, até 255 caracteres." };
+  return issueMemberInvitation(id, revision, username.trim());
 }
