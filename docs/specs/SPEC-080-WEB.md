@@ -281,6 +281,10 @@ Nestes pontos, prevalecem o contrato e o código:
 - **Idempotência:** a chave acompanha o conteúdo. Repetir o mesmo envio usa a mesma chave; mudar o valor ou a revisão gera outra.
 - **`putMemberSettings` e `getMemberSettings`** usam o mesmo núcleo de `mutateMember` e `readMembersApi`.
 
+## WEB-09 — Convites (#124)
+
+Implementação proposta em branch: emissão autorizada na ficha com confirmação de reemissão, link em memória somente durante o modal; página pública sem consulta automática, sem login automático, query removida após leitura, no-store/no-referrer e HTTPS fora do local. A entrega depende do modo Redis e da configuração de logs de proxy/servidor para excluir queries de convite e corpos. Validar essa infraestrutura e casos de resposta perdida com a API real antes do merge.
+
 ## WEB-02 — Perfil e troca de senha (#118)
 
 **Estado:** integrado em `develop`. Validado com API **simulada** conforme `users.md`; falta repetir com a API real.

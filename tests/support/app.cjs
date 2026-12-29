@@ -79,6 +79,7 @@ function createApi() {
       return body.username === api.user.username && body.password === api.user.password ? [200, api.open()] : fail(401);
     }
     if (route === 'POST /api/v1/auth/refresh') return refresh(body.refreshToken);
+    if (route === 'POST /api/v1/auth/invitations/accept') return api.routes[route]?.({ body }) ?? fail(404, 'invitation_invalid');
     const sid = bearer(token);
     if (Array.isArray(sid)) return sid;
     if (route === 'POST /api/v1/auth/logout') {
