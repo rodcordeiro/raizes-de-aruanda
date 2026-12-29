@@ -46,12 +46,21 @@ Issues web pertencem a `rodcordeiro/raizes-de-aruanda`; tarefas API vão para `r
 ### Domain docs
 Adote contexto único em `CONTEXT.md` e decisões arquiteturais em `docs/adr/`; não crie `CONTEXT-MAP.md` sem sinais reais de monorepo. Consulte `docs/agents/domain.md` e as referências de domínio já existentes antes de alterar termos ou contratos.
 
+### Preview da spec
+Toda spec deste repositório que crie ou altere telas exige um preview validado pelo mantenedor antes da aprovação. Sem essa validação, a spec permanece como proposta e a implementação não começa.
+
+1. Crie em `docs/design/design.pen` uma nova página (aba) `Preview · SPEC-<id>` com as telas criadas ou alteradas, agrupadas por feature, incluindo estados e mobile afetados, com dados fictícios.
+2. Para telas alteradas, copie a versão atual e edite a cópia. Não mexa em `Público · atual` e `Admin · atual` antes da aprovação.
+3. Cite o nome da página na spec. Se a proposta visual mudar, atualize o preview e valide de novo.
+4. Após a aprovação, leve as telas para o grupo da feature na página atual correspondente, substituindo as versões antigas; apague o preview e atualize a referência na spec.
+
 ### Skills de planejamento
 Use `to-spec` para requisitos aprovados e `to-tickets` para entregas com critérios e dependências. Configure triagem apenas se houver skill local de triage, após mapear labels existentes.
 
 ## Encerramento
 
 - [ ] Spec WEB e tickets estão neste repositório; dependências API têm links completos.
+- [ ] Se a spec cria ou altera telas, o preview `Preview · SPEC-<id>` foi validado antes da aprovação; depois dela, as telas foram para as páginas atuais e o preview foi apagado.
 - [ ] Contrato consumido foi verificado e catálogos afetados estão coerentes.
 - [ ] Mudanças de UI foram verificadas pelos critérios aplicáveis da guideline, incluindo desktop e mobile (~370 px). Registre resultados e impedimentos de validação visual e build.
 - [ ] Status e associação ao Project foram confirmados, ou a operação pendente foi explicitada.
