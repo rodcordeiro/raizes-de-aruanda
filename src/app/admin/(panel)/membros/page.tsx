@@ -1,6 +1,6 @@
 import { WikiHelp } from "@/components/WikiHelp";
 import { memberAllowed } from "@/lib/member-access";
-import { memberSession } from "@/lib/member-api";
+import { getAssignmentOptions, memberSession } from "@/lib/member-api";
 import { MEMBERS_PATH } from "@/lib/members";
 import { DENIED, MemberFailure } from "./failure";
 import { MemberList } from "./member-list";
@@ -24,7 +24,7 @@ export default async function MembrosPage() {
           <WikiHelp module="membros" guideId="membros-consultar" />
         </div>
       </header>
-      <MemberList userId={session.user.id} />
+      <MemberList userId={session.user.id} hierarchies={(await getAssignmentOptions()).hierarchies} />
     </>
   );
 }

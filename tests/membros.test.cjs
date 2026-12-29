@@ -71,7 +71,7 @@ test('a ficha mostra responsável e conferente do menor, e descarta campos fora 
     name: 'Caio Exemplo', birthDate: '2012-05-14', age: 14, joinedOn: '2020-02-01',
     guardian: { name: 'Rui Exemplo', relationship: 'Pai', phone: null, whatsapp: '11900000011', verifiedOn: '2026-01-31', verifiedBy: { id: 9, name: 'Conferente Exemplo' } },
     periods: [{ id: 1, startedOn: '2020-02-01', endedOn: '2021-03-02' }, { id: 2, startedOn: '2022-04-03', endedOn: null }],
-    access: { loginEnabled: true }, guides: [{ name: 'Guia Sigilosa' }],
+    access: { loginEnabled: true }, guides: [{ name: 'Guia Sigilosa', line: { id: 21, name: 'Caboclos' } }],
   });
   const { html, text } = await pageOf(`${HOME}/${id}`);
   for (const expected of ['Ativo · 14 anos', '14/05/2012', `${id} (não muda)`, 'Rui Exemplo Parentesco Pai', 'WhatsApp (11) 90000-0011',
@@ -89,6 +89,58 @@ test('cadastro legado aparece como incompleto e sem situação, nunca como ativo
   for (const expected of ['Situação não informada · Idade não informada', 'Falta informar: data de nascimento, telefone ou WhatsApp, contato de emergência',
     'Nenhum período registrado', 'Sem login disponível']) assert.ok(text.includes(expected), expected);
   assert.doesNotMatch(text, /Situação atual Ativo/);
+});
+
+test('ficha religiosa: atribuições para quem consulta e guias só com member:guides', async () => {
+  const { id } = store.add({ hierarchyId: 3, functionIds: [1, 5], coroaLineIds: [11, 13], ajuntoLineIds: [12], guides: [{ name: 'Guia Sigilosa', lineId: 21 }] });
+  api.user.permissions = ['member:read'];
+  const reader = await pageOf(`${HOME}/${id}`);
+  for (const expected of ['Ativo · Egbomi · 36 anos', 'Coroa Oxum, Oxalá Ajuntó Ogun Hierarquia Egbomi Funções ritualísticas Ogã Cargos administrativos Secretário']) {
+    assert.ok(reader.text.includes(expected), expected);
+  }
+  assert.ok(!reader.html.includes('Caboclos') && !reader.html.includes('Guias') && !reader.text.includes('Ver alterações'));
+
+  api.user.permissions = [...EDITOR, 'member:guides'];
+  assert.match((await pageOf(`${HOME}/${id}`)).text, /Ver alterações.*Guias.*Nome do guia Linha Guia Sigilosa Caboclos/);
+});
+
+test('sem member:guides, a ação direta não envia guias', async () => {
+  const { id } = store.add();
+  const device = app.device(api.open());
+  const draft = { name: 'Pessoa', guides: '[{"name":"Intrusa","lineId":"21"}]' };
+  assert.match(await (await device.action(`${HOME}/${id}/editar`, 'updateMember', [id, 1, { name: 'Pessoa' }, draft])).text(), /"kind":"denied"/);
+  assert.match(await (await device.action(`${HOME}/novo`, 'createMember', [draft, 'chave-sintetica'])).text(), /"kind":"denied"/);
+  assert.equal(store.sent.length, 0);
+});
+
+test('alterações: exigem edição, dizem o que mudou e ocultam os valores restritos', async () => {
+  const { id } = store.add({ name: 'Ana Exemplo' });
+  const line = { id: 21, name: 'Caboclos' };
+  const entry = (n, operation, changes) => ({ id: String(n), operation, actor: { id: 1, username: 'curimba.admin' }, createdAt: '2026-12-28T22:32:00.000Z', changes });
+  store.audits.set(id, [
+    entry(9, 'update', [{ field: 'phone', before: '11900000009', after: '11900000001' }, { field: 'coroa', before: [], after: [{ id: 11, name: 'Oxum' }] }]),
+    entry(8, 'update', [{ field: 'guides', before: [], after: [{ name: 'Guia Sigilosa', line }] }]),
+    entry(7, 'transition', [{ field: 'status', before: 'ativo', after: 'licenciado' }, { field: 'effectiveOn', after: '2026-12-01' }, { field: 'leaveCategory', after: 'saude' }]),
+    entry(6, 'invite', [{ field: 'username', restricted: true }]),
+    entry(5, 'block', [{ field: 'accessBlocked', before: false, after: true }, { field: 'novidade', after: 'Valor Desconhecido' }]),
+    ...Array.from({ length: 20 }, (_, n) => entry(100 + n, 'update', [{ field: 'email', before: null, after: 'a@exemplo.org' }])),
+    entry(1, 'create', [{ field: 'name', after: 'Ana Exemplo' }]),
+  ]);
+  api.user.permissions = ['member:read', 'member:guides'];
+  assert.match((await pageOf(`${HOME}/${id}/auditoria`)).text, /Acesso negado/);
+  assert.equal(api.calls.filter(call => call.route.endsWith('/audit')).length, 0);
+
+  api.user.permissions = EDITOR;
+  const { html, text } = await pageOf(`${HOME}/${id}/auditoria`);
+  for (const expected of ['26 registros · exibindo 1–25', '28/12/2026, 19:32 curimba.admin Ficha alterada Telefone: (11) 90000-0009 → (11) 90000-0001', 'Coroa: vazio → Oxum',
+    'Lista de guias alterada', 'Situação alterada Situação: Ativo → Em licença Data efetiva: 01/12/2026 Motivo da licença registrado',
+    'Nome de usuário alterado', 'Login bloqueado Bloqueio manual: não → sim', 'Outro dado alterado']) assert.ok(text.includes(expected), expected);
+  for (const hidden of ['Guia Sigilosa', 'Caboclos', 'saude', 'Valor Desconhecido']) assert.ok(!html.includes(hidden), hidden);
+  assert.match((await pageOf(`${HOME}/${id}/auditoria?pagina=2`)).text, /Cadastro criado Nome completo: Ana Exemplo Sem valor anterior\./);
+
+  api.user.permissions = [...EDITOR, 'member:guides', 'member:status'];
+  const full = (await pageOf(`${HOME}/${id}/auditoria`)).text;
+  assert.ok(full.includes('Guias: vazio → Guia Sigilosa (Caboclos)') && full.includes('Motivo da licença: Tratamento de saúde'));
 });
 
 test('ficha inexistente e API fora têm mensagens próprias', async () => {
@@ -449,6 +501,110 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     await tab.close();
   });
 
+  test('atribuições: escolher, remover e salvar envia só o que mudou, com guias conferidos', async () => {
+    api.user.permissions = [...EDITOR, 'member:guides'];
+    const { id: member } = store.add({ hierarchyId: 1, functionIds: [5], coroaLineIds: [11, 13], ajuntoLineIds: [12], guides: [{ name: 'Guia Um', lineId: 21 }] });
+    const tab = await open(`${HOME}/${member}/editar`);
+    const press = label => tab.evaluate(`document.querySelector('[aria-label="${label}"]').click()`);
+    await tab.click('Religião');
+    await press('Remover Oxum da coroa');
+    await tab.type('campo-coroaLineIds', '12');
+    await press('Adicionar à coroa');
+    await tab.fill({ hierarchyId: '3' });
+    await tab.evaluate(`[...document.querySelectorAll('label')].find(l => l.textContent.trim() === 'Axogun').querySelector('input').click()`);
+    await tab.click('Adicionar outro guia');
+    await tab.type('guia-1-nome', 'Guia Dois');
+    await tab.click('Cadastro');
+    await tab.click('Salvar ficha');
+    await tab.sees('Guias: Guia 2: informe o nome e a linha, ou remova o guia.');
+    assert.equal(await tab.evaluate('document.activeElement.id'), 'campo-guides');
+    assert.equal(store.sent.length, 0);
+    await tab.type('guia-1-linha', '22');
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    assert.deepEqual(store.sent, [{ hierarchyId: 3, functionIds: [2, 5], coroaLineIds: [13, 12],
+      guides: [{ name: 'Guia Um', lineId: 21 }, { name: 'Guia Dois', lineId: 22 }], revision: 1 }]);
+    await tab.close();
+  });
+
+  test('sem member:guides, a edição não mostra guias e salvar não os altera', async () => {
+    const { id: member } = store.add({ guides: [{ name: 'Guia Sigilosa', lineId: 21 }] });
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.click('Religião');
+    await tab.fill({ hierarchyId: '3' });
+    const page = await tab.evaluate('document.documentElement.outerHTML');
+    assert.ok(!page.includes('Guia Sigilosa') && !page.includes('Adicionar guia'));
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    assert.deepEqual(store.sent, [{ hierarchyId: 3, revision: 1 }]);
+    assert.equal(store.members.get(member).guides.length, 1);
+    await tab.close();
+  });
+
+  test('catálogo fora: vínculos aparecem, o resto pode ser salvo e carregar de novo mantém o rascunho', async () => {
+    api.user.permissions = [...EDITOR, 'member:guides'];
+    const { id: member } = store.add({ hierarchyId: 3, functionIds: [1], coroaLineIds: [11], guides: [{ name: 'Guia Um', lineId: 21 }] });
+    api.faults['GET /api/v1/lines'] = [500];
+    api.faults['GET /api/v1/members/assignment-options'] = [503];
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.fill({ email: 'novo@exemplo.org' });
+    await tab.click('Religião');
+    await tab.sees('Coroa, ajuntó e guias atuais serão mantidos.');
+    for (const kept of ['Oxum', 'Egbomi', 'Ogã', 'Guia Um (Caboclos)']) await tab.sees(kept);
+    await tab.fill({ joinedOn: '2015-05-04' });
+    api.faults = {};
+    await tab.click('Carregar de novo');
+    await tab.sees('Opções carregadas.');
+    assert.equal(await tab.value('joinedOn') + await tab.value('hierarchyId'), '2015-05-043');
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    assert.deepEqual(store.sent, [{ joinedOn: '2015-05-04', email: 'novo@exemplo.org', revision: 1 }]);
+    await tab.close();
+  });
+
+  test('perder a permissão de guias no meio da edição retira os guias da tela na comparação', async () => {
+    api.user.permissions = [...EDITOR, 'member:guides'];
+    const { id: member } = store.add({ guides: [{ name: 'Guia Sigilosa', lineId: 21 }] });
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.click('Religião');
+    await tab.type('guia-0-nome', 'Guia Mudada');
+    await tab.fill({ hierarchyId: '3' });
+    store.edit(member, { hierarchyId: 1 });
+    await tab.click('Salvar ficha');
+    await tab.sees('Outra pessoa alterou esta ficha');
+    api.user.permissions = EDITOR;
+    await tab.click('Comparar com a versão atual');
+    await tab.sees('Hierarquia: agora está “Abiã”. Você digitou “Egbomi”, que vai substituir esse valor.');
+    assert.ok(!(await tab.evaluate('document.body.innerText + [...document.querySelectorAll("input")].map(i => i.value)')).includes('Guia '));
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    assert.deepEqual(store.sent.at(-1), { hierarchyId: 3, revision: 2 });
+    await tab.close();
+  });
+
+  test('cadastro novo com atribuições e filtro da lista por hierarquia', async () => {
+    store.add({ name: 'Bento Exemplo', hierarchyId: 1 });
+    const tab = await open(`${HOME}/novo`);
+    await tab.fill(adult);
+    await tab.click('Continuar');
+    await tab.type('campo-ajuntoLineIds', '12');
+    await tab.evaluate(`document.querySelector('[aria-label="Adicionar ao ajuntó"]').click()`);
+    await tab.fill({ hierarchyId: '3' });
+    await tab.click('Cadastrar filho');
+    await tab.sees('Filho cadastrado.');
+    const { hierarchyId, ajuntoLineIds, functionIds, guides } = store.sent[0];
+    assert.deepEqual({ hierarchyId, ajuntoLineIds, functionIds, guides }, { hierarchyId: 3, ajuntoLineIds: [12], functionIds: undefined, guides: undefined });
+
+    await tab.click('Voltar à lista');
+    await tab.sees('2 filhos ·');
+    await tab.type('membros-hierarquia', '3');
+    await tab.click('Filtrar');
+    await tab.sees('1 filho ·');
+    assert.ok((await tab.text()).includes('Dora Exemplo'));
+    assert.deepEqual(store.searches.at(-1), { page: '1', pageSize: '25', hierarchyId: '3' });
+    await tab.close();
+  });
+
   test('aviso de saída só com alterações, e a seleção some ao sair da conta ou trocar de pessoa', async () => {
     const { id: member } = store.add({ name: 'Ana Exemplo' });
     const tab = await open(`${HOME}/${member}/editar`);
@@ -521,9 +677,10 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
   });
 
   test('em 370 px nada ultrapassa a largura da tela e os alvos de toque têm 44 px', async () => {
-    const { id: member } = store.add({ name: 'Nome Muito Comprido '.repeat(8), email: `${'a'.repeat(80)}@exemplo.org` });
-    api.user.permissions = [...EDITOR, 'member:settings'];
-    for (const path of [HOME, `${HOME}/prazo`, `${HOME}/${member}`, `${HOME}/${member}?aba=religiao`, `${HOME}/${member}/editar`]) {
+    const { id: member } = store.add({ name: 'Nome Muito Comprido '.repeat(8), email: `${'a'.repeat(80)}@exemplo.org`, coroaLineIds: [11], guides: [{ name: 'g'.repeat(200), lineId: 21 }] });
+    store.audits.set(member, [{ id: '1', operation: 'update', actor: { id: 1, username: 'u'.repeat(60) }, createdAt: '2026-12-28T22:32:00.000Z', changes: [{ field: 'name', before: 'x'.repeat(200), after: 'y' }] }]);
+    api.user.permissions = [...EDITOR, 'member:settings', 'member:guides'];
+    for (const path of [HOME, `${HOME}/prazo`, `${HOME}/${member}`, `${HOME}/${member}?aba=religiao`, `${HOME}/${member}/auditoria`, `${HOME}/${member}/editar`]) {
       const record = path.startsWith(`${HOME}/${member}`) && !path.endsWith('/editar');
       const tab = await open(record ? HOME : path);
       await tab.call('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 1, mobile: true });

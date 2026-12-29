@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { WikiHelp } from "@/components/WikiHelp";
 import { memberAllowed } from "@/lib/member-access";
-import { memberSession } from "@/lib/member-api";
+import { getMemberCatalog, memberSession } from "@/lib/member-api";
 import { civilToday, MEMBERS_PATH } from "@/lib/members";
 import { DENIED, MemberFailure } from "../failure";
 import { MemberForm } from "../member-form";
@@ -22,7 +22,7 @@ export default async function NovoFilhoPage() {
         <WikiHelp module="membros" guideId="membros-cadastrar" />
       </header>
       {/* Uma chave por abertura da tela: repetir o envio não cadastra a pessoa duas vezes. */}
-      <MemberForm today={civilToday()} idempotencyKey={randomUUID()} />
+      <MemberForm today={civilToday()} catalog={await getMemberCatalog()} guides={memberAllowed(session, "member:guides")} idempotencyKey={randomUUID()} />
     </div>
   );
 }

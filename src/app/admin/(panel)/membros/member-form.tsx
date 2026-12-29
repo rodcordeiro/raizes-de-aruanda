@@ -6,13 +6,17 @@ import { Tabs } from "@/components/admin/tabs";
 import { useDiscardGuard } from "@/components/admin/use-discard-guard";
 import type { MutationFailure } from "@/lib/member-api";
 import {
-  ageOn, DRAFT_FIELDS, fieldLabel, fieldTab, formatAge, formatDate, isMinor, MEMBER_TABS, MEMBERS_PATH, missingLabels, needsGuardian,
-  rebaseDraft, sameDraft, toDraft, validateDraft, type Draft, type DraftDifference, type DraftErrors, type DraftField, type Member,
-  type MemberTab,
+  ageOn, describeDraft, DRAFT_FIELDS, fieldLabel, fieldTab, formatAge, isMinor, MEMBER_TABS, MEMBERS_PATH, missingLabels, namesFrom,
+  needsGuardian, rebaseDraft, sameDraft, toDraft, validateDraft, type Draft, type DraftDifference, type DraftErrors, type DraftField,
+  type Member, type MemberCatalog, type MemberTab, type Names,
 } from "@/lib/members";
-import { createMember, reloadMember, updateMember } from "./actions";
+import { createMember, reloadCatalog, reloadMember, updateMember } from "./actions";
+import { AssignmentFields } from "./assignment-fields";
 
-type Props = { today: string } & ({ member: Member; idempotencyKey?: undefined } | { member?: undefined; idempotencyKey: string });
+type Props = { today: string; catalog: MemberCatalog } & (
+  | { member: Member; idempotencyKey?: undefined; guides?: undefined }
+  | { member?: undefined; idempotencyKey: string; guides: boolean }
+);
 /** Resultado da releitura: a versão atual já é a base do rascunho. */
 type Reread = { member: Member; differences: DraftDifference[] };
 
@@ -30,8 +34,9 @@ function apiErrors(fields: string[]): DraftErrors {
 }
 
 /** Cadastro em duas etapas e edição em duas abas, com um só rascunho e um só envio. Ele vive só na memória desta tela. */
-export function MemberForm({ today, member, idempotencyKey }: Props) {
+export function MemberForm({ today, member, idempotencyKey, catalog: initialCatalog, guides }: Props) {
   const [source, setSource] = useState(member);
+  const [catalog, setCatalog] = useState(initialCatalog);
   const [draft, setDraft] = useState(() => toDraft(member));
   const [tab, setTab] = useState<MemberTab>("cadastro");
   const [errors, setErrors] = useState<DraftErrors>({});
@@ -129,12 +134,21 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
     if (!result?.ok) {
       return setFailure({ ...failure!, message: `${result?.message ?? "A conexão falhou."} O que você digitou continua aqui.` });
     }
-    const rebased = rebaseDraft(base, toDraft(result.data), draft);
+    // Quem perdeu a permissão de guias também perde o que estava na tela.
+    const visible = (values: Draft) => result.data.guides ? values : { ...values, guides: "" };
+    const rebased = rebaseDraft(visible(base), toDraft(result.data), visible(draft));
     setSource(result.data);
     setDraft(rebased.draft);
     setFailure(null);
     setErrors({});
     setReread({ member: result.data, differences: rebased.differences });
+  });
+
+  const names = namesFrom(catalog, member, source);
+  const loadOptions = () => run(async () => {
+    const next = await reloadCatalog().catch(() => catalog);
+    setCatalog(next);
+    setNotice(next.hierarchies && next.orixas ? "Opções carregadas." : "As opções ainda não carregaram. Tente de novo em instantes.");
   });
 
   const field = (name: DraftField, { optional = false, hint, ...input }: { optional?: boolean; hint?: string } & React.ComponentProps<"input"> = {}) => {
@@ -216,9 +230,12 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
       </Group>
     </>,
     religiao: (
-      <Group title="Religião e funções">
-        {field("joinedOn", { ...date, optional: true, hint: "Até hoje." })}
-      </Group>
+      <>
+        <AssignmentFields draft={draft} errors={errors} catalog={catalog} names={names} editing={!!source}
+          guides={source ? source.guides !== undefined : !!guides} onChange={set} onReload={loadOptions}
+          joinedOn={field("joinedOn", { ...date, optional: true, hint: "Até hoje." })} />
+        {source ? <p className="admin-hint">A situação não muda por esta tela.</p> : null}
+      </>
     ),
   };
 
@@ -241,7 +258,7 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
             ))}
           </div>
         ) : null}
-        {reread ? <Comparison reread={reread} saved={!dirty} /> : null}
+        {reread ? <Comparison reread={reread} saved={!dirty} names={names} /> : null}
         {reread && dirty ? (
           <button type="button" className="admin-btn admin-btn--ghost" disabled={busy} onClick={() => setDiscarding(true)}>Descartar o que digitei</button>
         ) : null}
@@ -317,15 +334,11 @@ function Failure({ failure, editing }: { failure: MutationFailure; editing: bool
   </>;
 }
 
-function Comparison({ reread: { differences }, saved }: { reread: Reread; saved: boolean }) {
+function Comparison({ reread: { differences }, saved, names }: { reread: Reread; saved: boolean; names: Names }) {
   if (saved) {
     return <p className="admin-alert admin-alert--ok" role="status">A versão atual da ficha já tem tudo o que você digitou. Não é preciso salvar de novo.</p>;
   }
-  const show = (field: DraftField, value: string) => {
-    if (field === "hasGuardian") return value ? "sim" : "não";
-    if (value === "") return "vazio";
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value) : value;
-  };
+  const show = (field: DraftField, value: string) => describeDraft(field, value, names);
   return (
     <div className="admin-alert" role="status">
       {differences.length ? <>

@@ -1,9 +1,10 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { apiFetch, readError } from "@/lib/api";
+import { apiFetch, getLines, readError } from "@/lib/api";
 import { memberAllowed, type MemberPermission } from "@/lib/member-access";
 import {
-  MEMBERS_PAGE_SIZE, type Member, type MemberContact, type MemberFilters, type MemberSummary,
+  MEMBERS_PAGE_SIZE, type Member, type MemberCatalog, type MemberContact, type MemberFilters, type MemberFunction, type MemberOption,
+  type MemberSummary,
 } from "@/lib/members";
 import { getSession, sessionRecoveryPath } from "@/lib/session";
 
@@ -51,12 +52,14 @@ async function retryMessage(response: Response) {
     : readError(response);
 }
 
-/** Leitura autorizada. `parse` escolhe os campos que podem chegar ao navegador. */
-export function readMembersApi<T>(path: string, parse: (body: unknown) => T, ...slugs: MemberPermission[]) {
+type Allowed = (slug: MemberPermission) => boolean;
+
+/** Leitura autorizada. `parse` escolhe os campos que podem chegar ao navegador, conforme as permissões. */
+export function readMembersApi<T>(path: string, parse: (body: unknown, allowed: Allowed) => T, ...slugs: MemberPermission[]) {
   return read(`/members${path}`, parse, slugs);
 }
 
-async function read<T>(path: string, parse: (body: unknown) => T, slugs: MemberPermission[]): Promise<ReadResult<T>> {
+async function read<T>(path: string, parse: (body: unknown, allowed: Allowed) => T, slugs: MemberPermission[]): Promise<ReadResult<T>> {
   const expired = { ok: false, kind: "expired", message: "Sua sessão terminou. Renove o acesso em outra aba e tente de novo aqui." } as const;
   const session = await getSession();
   if (session?.expired && session.unavailable) return { ok: false, kind: "unavailable", message: UNCONFIRMED };
@@ -65,7 +68,7 @@ async function read<T>(path: string, parse: (body: unknown) => T, slugs: MemberP
   let response: Response;
   try {
     response = await apiFetch(`/api/v1${path}`, { token: session.token, redirect: "error", signal: AbortSignal.timeout(API_LIMIT) });
-    if (response.ok) return { ok: true, data: parse(await response.json()) };
+    if (response.ok) return { ok: true, data: parse(await response.json(), slug => memberAllowed(session, slug)) };
   } catch {
     return { ok: false, kind: "unavailable", message: UNREADABLE };
   }
@@ -148,6 +151,8 @@ async function mutate<T extends object>(
 
 export const isId = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) > 0;
 
+const option = ({ id, name }: MemberOption): MemberOption => ({ id, name });
+const parseFunction = ({ id, name, kind }: MemberFunction): MemberFunction => ({ id, name, kind });
 const optional = (value: unknown) => typeof value === "string" ? value : null;
 
 function parseContact(value: unknown): MemberContact | null {
@@ -157,9 +162,9 @@ function parseContact(value: unknown): MemberContact | null {
 }
 
 /** Só os campos usados pela ficha seguem para o navegador; resposta fora do contrato vira falha. */
-function parseMember(body: unknown): Member {
+function parseMember(body: unknown, allowed: Allowed): Member {
   const data = body as Member;
-  if (!isId(data?.id) || !isId(data.revision) || !Array.isArray(data.periods)) throw new Error("Contrato da ficha inválido.");
+  if (!isId(data?.id) || !isId(data.revision) || ![data.periods, data.functions, data.coroa, data.ajunto].every(Array.isArray)) throw new Error("Contrato da ficha inválido.");
   const guardian = parseContact(data.guardian);
   return {
     id: data.id,
@@ -180,6 +185,13 @@ function parseMember(body: unknown): Member {
     age: typeof data.age === "number" ? data.age : null,
     status: optional(data.status),
     periods: data.periods.map(({ id, startedOn, endedOn }) => ({ id, startedOn: optional(startedOn), endedOn: optional(endedOn) })),
+    hierarchy: data.hierarchy && option(data.hierarchy),
+    functions: data.functions.map(parseFunction),
+    coroa: data.coroa.map(option),
+    ajunto: data.ajunto.map(option),
+    ...(allowed("member:guides") && Array.isArray(data.guides) && {
+      guides: data.guides.map(({ name, line }) => ({ name, line: option(line) })),
+    }),
     access: { loginEnabled: data.access?.loginEnabled === true },
     registrationIncomplete: data.registrationIncomplete === true,
   };
@@ -192,7 +204,7 @@ function parsePage(body: unknown): MemberPage {
   if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || !isId(data.page)) throw new Error("Contrato da lista inválido.");
   return {
     items: data.items.map(({ id, name, socialName, age, hierarchy, status }) => ({
-      id, name, socialName, age, status, hierarchy: hierarchy && { id: hierarchy.id, name: hierarchy.name },
+      id, name, socialName, age, status, hierarchy: hierarchy && option(hierarchy),
     })),
     total: data.total,
     page: data.page,
@@ -222,11 +234,62 @@ export async function putMemberSettings(settings: MemberSettings, idempotencyKey
     : { ...result, message: "Outra pessoa alterou o prazo enquanto você editava. Nada foi salvo, e o que você digitou continua aqui." };
 }
 
+/** Hierarquias e funções. Nulos quando a consulta falha, para a tela manter o que já existe. */
+export async function getAssignmentOptions(): Promise<Pick<MemberCatalog, "hierarchies" | "functions">> {
+  const result = await readMembersApi("/assignment-options", body => {
+    const { hierarchies, functions } = body as { hierarchies: MemberOption[]; functions: MemberFunction[] };
+    return { hierarchies: hierarchies.map(option), functions: functions.map(parseFunction) };
+  });
+  return result.ok ? result.data : { hierarchies: null, functions: null };
+}
+
+/** Tudo o que a aba Religião oferece para escolher. Cada parte pode faltar sem impedir a edição do resto. */
+export async function getMemberCatalog(): Promise<MemberCatalog> {
+  const [options, lines] = await Promise.all([
+    getAssignmentOptions(),
+    getLines(AbortSignal.timeout(API_LIMIT)).then(all => (category: string) => all
+      .filter(({ categoria }) => categoria.nome === category).map(({ id, nome }) => ({ id, name: nome }))
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))).catch(() => null),
+  ]);
+  return { ...options, orixas: lines && lines("Orixá"), guideLines: lines && lines("Guia") };
+}
+
+type AuditChange = { field: string; before?: unknown; after?: unknown; restricted?: true };
+export type MemberAudit = {
+  items: { id: string; operation: string; actor: string; createdAt: string; changes: AuditChange[] }[];
+  total: number;
+  page: number;
+};
+
+/** Auditoria do filho. O campo restrito perde os valores aqui também, mesmo que a API os envie. */
+export function getMemberAudit(id: number, page: number) {
+  return readMembersApi(`/${id}/audit?page=${page}&pageSize=${MEMBERS_PAGE_SIZE}`, (body, allowed): MemberAudit => {
+    const data = body as { items: { id: string; operation: string; actor: { username: string }; createdAt: string; changes: AuditChange[] }[]; total: number; page: number };
+    if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || !isId(data.page)) throw new Error("Contrato da auditoria inválido.");
+    return {
+      items: data.items.map(({ id, operation, actor, createdAt, changes }) => ({
+        id, operation, actor: actor.username, createdAt,
+        changes: changes.map(change => {
+          const required = AUDIT_RESTRICTIONS[change.field];
+          return change.restricted || (required && !allowed(required)) ? { field: change.field, restricted: true } : change;
+        }),
+      })),
+      total: data.total,
+      page: data.page,
+    };
+  }, "member:edit");
+}
+
+const AUDIT_RESTRICTIONS: Record<string, MemberPermission> = {
+  guides: "member:guides", leaveCategory: "member:status", username: "user:invite",
+};
+
 export const getMember = (id: number) => readMembersApi(`/${id}`, parseMember);
 
-export function listMembers({ q, status, page }: MemberFilters) {
+export function listMembers({ q, status, hierarchyId, page }: MemberFilters) {
   const query = new URLSearchParams({ page: String(page), pageSize: String(MEMBERS_PAGE_SIZE) });
   if (q) query.set("q", q);
   if (status) query.set("status", status);
+  if (hierarchyId) query.set("hierarchyId", hierarchyId);
   return readMembersApi(`?${query}`, parsePage);
 }

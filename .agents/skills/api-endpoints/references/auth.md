@@ -19,7 +19,7 @@ reloads roles/permissions from the database on every request.
 
 `SESSION_STORE_DRIVER` picks the store. `legacy` (default) keeps one refresh per
 user in `tb_user.refreshToken` and does not check the session on protected
-access. `redis` keeps independent sessions; tokens carry `sid`, and the refresh
+access, except that a token issued before a finished block or disabling is refused. `redis` keeps independent sessions; tokens carry `sid`, and the refresh
 also carries `jti`. Success bodies are identical in both modes. Redis mode is
 implemented in a branch and stays off until the SPEC-080 cutover (API-17).
 
@@ -40,7 +40,7 @@ refresh JWT itself is malformed or expired, so login.
 
 Login, register, refresh and every Bearer route answer **503** with
 `{ statusCode, message, error, code: "access_pending" }` while a sensitive change
-to that user (today, the password) is running or could not be confirmed. The
+to that user (password, block or disabling) is running or could not be confirmed. The
 state is in MySQL, so it survives a Redis restart. It is **not** an invalid
 session: keep the tokens and retry later. Login reveals it only when the
 credentials are right; otherwise it stays the usual 401. No `login_success` or
@@ -51,6 +51,10 @@ even if the change has already finished; the retry then gets the definitive
 answer. `session_unavailable` means Redis is down, `access_pending` means this
 user is restricted. On Bearer routes and refresh the barrier is checked first.
 
+Then, in both modes, Bearer routes and refresh check that the user still has a usable
+login (credentials, not blocked, not disabled; `login-eligibility.ts`). If not, **401**
+`session_invalid`, without the reason.
+
 ## POST /api/v1/auth/login
 
 - **Auth:** none (`LocalAuth`). Field is **`username`**, not Swagger's `login`.
@@ -59,7 +63,7 @@ user is restricted. On Bearer routes and refresh the barrier is checked first.
   - `password` (string) — compared with bcrypt; never logged
 - **200:** `{ accessToken, refreshToken, expires, authenticated: true }`
 - **401:** `username or password invalid`, also for a member without credentials
-  or with a username and no password (same body as an unknown account)
+  or with a username and no password, blocked or disabled (same body as an unknown account)
 
 Legacy mode replaces the user's stored refresh token; Redis mode opens a new session
 and keeps the others. **503** `access_pending`, or `session_unavailable` in Redis mode. Best-effort audit:
@@ -67,7 +71,9 @@ and keeps the others. **503** `access_pending`, or `session_unavailable` in Redi
 
 ## POST /api/v1/auth/register
 
-- **Auth:** Bearer + `user:invite`
+- **Auth:** Bearer + `member:read` + `user:invite` (since 1.14.0; before, only `user:invite`)
+- Legacy: creates **another** person with login. To give login to an existing member use
+  `POST /members/:id/invitations`, see [members.md](members.md)
 - **Body** (`CreateUserDTO`, **not** Zod-validated):
   - `name` (string)
   - `username` (string) — unique
@@ -76,6 +82,27 @@ and keeps the others. **503** `access_pending`, or `session_unavailable` in Redi
 - **400:** `Username {username} already in use`, or `Username and password are required`
   when either is missing or blank. Other body fields are ignored
 - **401 / 403:** missing token or permission
+
+## POST /api/v1/auth/invitations/accept
+
+First password of a member, with the link issued by `POST /members/:id/invitations` ([members.md](members.md)).
+SPEC-080 API-13, not published. Never a password recovery.
+
+- **Auth:** none; the invitation is the authorization. Opening the link must not call the API: there is no route to
+  look an invitation up
+- **Body** (strict): `code` (UUID from the `codigo` parameter), `password` (not blank, up to 1024 characters)
+- **204:** password saved, invitation consumed. No session and no token: send the person to the login
+- **400:** Zod failure. The invitation is not consumed
+- **404** `invitation_invalid`: expired, used, replaced, or the member can no longer receive it. The answer does not
+  tell which nor identifies anyone. Ask for another invitation
+- **409** `invitation_in_use`: being used by another request, or an earlier one ended without an answer. Try the login,
+  then ask for another invitation. Never repeat automatically
+- **500** `invitation_uncertain`: the password may have been saved. Same guidance as 409
+- **500** `audit_write_failed`, **503** `access_pending`, `invitation_unavailable`: nothing saved, the person may try again;
+  if the release of the invitation failed too, the next attempt answers 409
+- **503** `invitation_not_configured`: no Redis in this environment
+
+Never log, store or send the code or the password to analytics.
 
 ## POST /api/v1/auth/refresh
 

@@ -3,14 +3,40 @@ const fail = (status, code, extra) => [status, { statusCode: status, message: co
 const digits = value => value?.replace(/[\s().-]/g, '') || null;
 const contact = value => value && { ...value, phone: digits(value.phone), whatsapp: digits(value.whatsapp) };
 
+const OPTIONS = {
+  hierarchies: [{ id: 1, name: 'Abiã' }, { id: 3, name: 'Egbomi' }],
+  functions: [{ id: 1, kind: 'ritual', name: 'Ogã' }, { id: 2, kind: 'ritual', name: 'Axogun' }, { id: 5, kind: 'administrative', name: 'Secretário' }],
+};
+const LINES = [[11, 'Oxum', 'Orixá'], [12, 'Ogun', 'Orixá'], [13, 'Oxalá', 'Orixá'], [21, 'Caboclos', 'Guia'], [22, 'Preto-velho', 'Guia']]
+  .map(([id, nome, categoria]) => ({ id, nome, saudacao: null, ordem_xire: null, categoria: { id: categoria === 'Guia' ? 2 : 1, nome: categoria } }));
+const pick = (items, id) => { const { id: found, name, nome, kind } = items.find(item => item.id === id); return { id: found, name: name ?? nome, ...(kind && { kind }) }; };
+/** Troca os IDs enviados pelos nomes, como a API devolve. */
+function assign({ hierarchyId, functionIds, coroaLineIds, ajuntoLineIds, guides, ...rest } = {}) {
+  return {
+    ...rest,
+    ...(hierarchyId !== undefined && { hierarchy: hierarchyId && pick(OPTIONS.hierarchies, hierarchyId) }),
+    ...(functionIds && { functions: functionIds.map(id => pick(OPTIONS.functions, id)) }),
+    ...(coroaLineIds && { coroa: coroaLineIds.map(id => pick(LINES, id)) }),
+    ...(ajuntoLineIds && { ajunto: ajuntoLineIds.map(id => pick(LINES, id)) }),
+    ...(guides && { guides: guides.map(({ name, lineId, line }) => ({ name, line: line ?? pick(LINES, lineId) })) }),
+  };
+}
+
 /** Registra as rotas em `api` e devolve o estado. `edit()` simula a gravação de outra pessoa. */
 function mockMembers(api) {
-  const store = { members: new Map(), sent: [], keys: new Map(), searches: [] };
+  const store = { members: new Map(), sent: [], keys: new Map(), searches: [], audits: new Map() };
+  api.routes['GET /api/v1/members/assignment-options'] = () => [200, OPTIONS];
+  api.routes['GET /api/v1/lines'] = () => [200, LINES];
   const base = 'GET /api/v1/members';
 
   function route(member) {
     const path = `/api/v1/members/${member.id}`;
+    // Envia os guias a todos: a web também precisa descartá-los sem `member:guides`.
     api.routes[`GET ${path}`] = () => [200, member];
+    api.routes[`GET ${path}/audit`] = ({ url }) => {
+      const all = store.audits.get(member.id) ?? [], page = Number(url.searchParams.get('page')), size = Number(url.searchParams.get('pageSize'));
+      return [200, { items: all.slice((page - 1) * size, page * size), total: all.length, page, pageSize: size }];
+    };
     api.routes[`PATCH ${path}`] = ({ body: { revision, ...changes } }) => {
       store.sent.push(structuredClone({ revision, ...changes }));
       if (revision !== member.revision) return fail(409, 'member_revision_conflict');
@@ -24,7 +50,7 @@ function mockMembers(api) {
       id, revision: 1, name: `Pessoa ${id}`, socialName: null, birthDate: '1990-03-12', phone: '11900000001', whatsapp: null,
       email: null, joinedOn: null, emergencyContact: { name: 'Bia Exemplo', relationship: 'Irmã', phone: '11900000002', whatsapp: null },
       guardian: null, age: 36, status: 'ativo', periods: [{ id, startedOn: null, endedOn: null }], access: { loginEnabled: false },
-      registrationIncomplete: false, ...values,
+      hierarchy: null, functions: [], coroa: [], ajunto: [], guides: [], registrationIncomplete: false, ...assign(values),
     };
     store.members.set(id, member);
     route(member);
@@ -35,7 +61,7 @@ function mockMembers(api) {
     for (const key of ['phone', 'whatsapp']) if (key in changes) changes[key] = digits(changes[key]);
     if (changes.emergencyContact) changes.emergencyContact = contact(changes.emergencyContact);
     if (changes.guardian) changes.guardian = { ...contact(changes.guardian), verifiedBy: { id: 1, name: 'Pessoa Sintética' } };
-    Object.assign(member, changes, { revision: member.revision + 1 });
+    Object.assign(member, assign(changes), { revision: member.revision + 1 });
   };
 
   api.routes[base] = ({ url }) => {
@@ -44,10 +70,11 @@ function mockMembers(api) {
     const term = (query.q ?? '').toLowerCase();
     const page = Number(query.page), pageSize = Number(query.pageSize);
     const found = [...store.members.values()]
-      .filter(m => [m.name, m.socialName ?? ''].some(value => value.toLowerCase().includes(term)) && (!query.status || m.status === query.status))
+      .filter(m => [m.name, m.socialName ?? ''].some(value => value.toLowerCase().includes(term)) && (!query.status || m.status === query.status)
+        && (!query.hierarchyId || m.hierarchy?.id === Number(query.hierarchyId)))
       .sort((a, b) => a.name.localeCompare(b.name));
     const items = found.slice((page - 1) * pageSize, page * pageSize)
-      .map(({ id, name, socialName, age, status }) => ({ id, name, socialName, age, hierarchy: null, status }));
+      .map(({ id, name, socialName, age, hierarchy, status }) => ({ id, name, socialName, age, hierarchy, status }));
     return [200, { items, total: found.length, page, pageSize }];
   };
   api.routes['POST /api/v1/members'] = ({ body, headers }) => {

@@ -74,7 +74,7 @@ function createApi() {
   };
   const handle = (route, token, body, url, headers) => {
     if (route === 'GET /api/health') return [200, { version: '0.0.0' }];
-    if (/^GET \/api\/v1\/(lines|points|categories)$/.test(route)) return [200, []];
+    if (/^GET \/api\/v1\/(lines|points|categories)$/.test(route)) return api.routes[route]?.({ url }) ?? [200, []];
     if (route === 'POST /api/v1/auth/login') {
       return body.username === api.user.username && body.password === api.user.password ? [200, api.open()] : fail(401);
     }

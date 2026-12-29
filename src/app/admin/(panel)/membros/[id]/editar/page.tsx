@@ -1,6 +1,6 @@
 import { WikiHelp } from "@/components/WikiHelp";
 import { memberAllowed } from "@/lib/member-access";
-import { getMember, memberSession, orRecover } from "@/lib/member-api";
+import { getMember, getMemberCatalog, memberSession, orRecover } from "@/lib/member-api";
 import { civilToday, MEMBERS_PATH } from "@/lib/members";
 import { DENIED, MemberFailure } from "../../failure";
 import { MemberForm } from "../../member-form";
@@ -12,7 +12,8 @@ export const metadata = { title: "Editar ficha — Raízes de Aruanda" };
 export default async function EditarFichaPage({ params }: { params: Promise<{ id: string }> }) {
   const id = memberId((await params).id);
   if (!memberAllowed(await memberSession(), "member:edit")) return <MemberFailure failure={DENIED} retry={MEMBERS_PATH} />;
-  const result = await orRecover(await getMember(id));
+  const [read, catalog] = await Promise.all([getMember(id), getMemberCatalog()]);
+  const result = await orRecover(read);
   if (!result.ok) return <MemberFailure failure={result} retry={`${MEMBERS_PATH}/${id}/editar`} />;
   return (
     <div className="membros">
@@ -23,7 +24,7 @@ export default async function EditarFichaPage({ params }: { params: Promise<{ id
         </div>
         <WikiHelp module="membros" guideId="membros-editar" />
       </header>
-      <MemberForm today={civilToday()} member={result.data} />
+      <MemberForm today={civilToday()} catalog={catalog} member={result.data} />
     </div>
   );
 }

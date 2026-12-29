@@ -1,35 +1,51 @@
 "use server";
 
-import { getMember, isId, listMembers, mutateMember, orRecover, type MutationResult } from "@/lib/member-api";
-import { changedPayload, civilToday, createPayload, DRAFT_FIELDS, type Draft, type MemberFilters } from "@/lib/members";
+import { getMember, getMemberCatalog, isId, listMembers, mutateMember, orRecover, type MutationResult } from "@/lib/member-api";
+import type { MemberPermission } from "@/lib/member-access";
+import {
+  changedPayload, civilToday, createPayload, DRAFT_FIELDS, readGuides, readIds, writeGuides, writeIds, type Draft, type DraftField, type MemberFilters,
+} from "@/lib/members";
+
+const LISTS: DraftField[] = ["functionIds", "coroaLineIds", "ajuntoLineIds"];
+
+/** Cortar uma lista apagaria vínculos sem aviso, por isso só texto comum tem limite. */
+function clean(field: DraftField, value: string) {
+  if (field === "guides") return value === "" ? "" : writeGuides(readGuides(value).map(({ name, lineId }) => ({ name: String(name), lineId: String(lineId) })));
+  return LISTS.includes(field) ? writeIds(readIds(value)) : value.slice(0, 500);
+}
 
 /** A chamada pode vir de fora da tela: só campos conhecidos e em texto seguem adiante. */
 function cleanDraft(value: Draft): Draft {
-  return Object.fromEntries(DRAFT_FIELDS.map(field => [field, String(value?.[field] ?? "").slice(0, 500)])) as Draft;
+  return Object.fromEntries(DRAFT_FIELDS.map(field => [field, clean(field, String(value?.[field] ?? ""))])) as Draft;
 }
 
+/** Enviar guias, mesmo para esvaziar a lista, exige também a permissão de guias. */
+const editing = (body: object): MemberPermission[] => "guides" in body ? ["member:edit", "member:guides"] : ["member:edit"];
+
 /** Página da lista. A busca viaja no corpo da ação, nunca no endereço da página. */
-export async function searchMembers({ q, status, page }: MemberFilters) {
+export async function searchMembers({ q, status, hierarchyId, page }: MemberFilters) {
   return orRecover(await listMembers({
-    q: String(q ?? "").trim().slice(0, 100), status: String(status ?? ""), page: isId(page) ? page : 1,
+    q: String(q ?? "").trim().slice(0, 100), status: String(status ?? ""), hierarchyId: String(hierarchyId ?? ""),
+    page: isId(page) ? page : 1,
   }));
 }
 
 /** Cria com a chave da tentativa. Repetir com os mesmos dados devolve o mesmo cadastro. */
 export async function createMember(draft: Draft, idempotencyKey: string): Promise<MutationResult> {
-  return mutateMember({
-    path: "", method: "POST", permissions: ["member:edit"], idempotencyKey: String(idempotencyKey),
-    body: createPayload(cleanDraft(draft), civilToday()),
-  });
+  const body = createPayload(cleanDraft(draft), civilToday());
+  return mutateMember({ path: "", method: "POST", permissions: editing(body), idempotencyKey: String(idempotencyKey), body });
 }
 
 /** Envia só o que mudou em relação à versão lida. */
 export async function updateMember(id: number, revision: number, base: Draft, draft: Draft): Promise<MutationResult> {
   if (!isId(id) || !isId(revision)) return { ok: false, kind: "missing", message: "Cadastro inválido." };
-  return mutateMember({
-    path: `/${id}`, method: "PATCH", permissions: ["member:edit"],
-    body: { ...changedPayload(cleanDraft(base), cleanDraft(draft), civilToday()), revision },
-  });
+  const changes = changedPayload(cleanDraft(base), cleanDraft(draft), civilToday());
+  return mutateMember({ path: `/${id}`, method: "PATCH", permissions: editing(changes), body: { ...changes, revision } });
+}
+
+/** Repete a consulta das opções sem sair da página, para manter o rascunho. */
+export async function reloadCatalog() {
+  return getMemberCatalog();
 }
 
 /** Relê a ficha sem sair da página, inclusive com a sessão vencida, para preservar o rascunho. */

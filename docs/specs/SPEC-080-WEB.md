@@ -122,7 +122,6 @@ As ações de acesso (bloqueio, desabilitação e convite) ficam no bloco Acesso
 
 - **Continuar** valida a etapa 1 antes de abrir a etapa 2.
 - A aba escolhida fica na URL da ficha, para manter o lugar ao recarregar. Ela não contém dado pessoal.
-- Até a WEB-04, a etapa 2 mostra só a data de ingresso.
 
 ## Situação e parâmetros
 
@@ -154,10 +153,11 @@ Tratar erros de campo na ficha, recusa de acesso sem expor valores, registro aus
 
 | Rota | Permissão | Papel |
 | --- | --- | --- |
-| `/admin/membros` | `member:read` | Busca, situação e páginas de 25 |
+| `/admin/membros` | `member:read` | Busca, situação, hierarquia e páginas de 25 |
 | `/admin/membros/novo` | mais `member:edit` | Cadastro em duas etapas |
 | `/admin/membros/[id]` | `member:read` | Ficha em abas; `?aba=religiao` abre a segunda |
 | `/admin/membros/[id]/editar` | mais `member:edit` | Edição |
+| `/admin/membros/[id]/auditoria` | mais `member:edit` | Alterações do cadastro (WEB-04) |
 
 A permissão é literal: curinga, lista vazia e permissões indisponíveis não liberam nada. Página e ação conferem no servidor.
 
@@ -201,7 +201,7 @@ Nestes pontos, prevalecem o contrato e o código:
 - “Copiar dados do responsável” substitui a caixa “Usar a mesma pessoa”: assim, mudar um contato depois não altera o outro sem aviso.
 - Situação e períodos ainda não mostram “Registrado em” e “Detalhe”. A API-10 passou a devolver as transições, e a WEB-07 as exibe. A seção de acesso só informa se há login.
 - O desenho mostra o nome de usuário no bloco Acesso, mas a API não o devolve. Exibir só o estado do login.
-- O filtro de hierarquia, os cargos, os guias e as demais ações do desenho pertencem a outros tickets.
+- As demais ações do desenho pertencem a outros tickets.
 
 ### Limites
 
@@ -212,6 +212,25 @@ Nestes pontos, prevalecem o contrato e o código:
 ### Testes
 
 `node --test tests/membros.test.cjs`, com o Next real, a API simulada e Edge ou Chrome instalado.
+
+## WEB-04 — Atribuições, guias e alterações (#119)
+
+**Estado:** integrado em `develop`. Validado com API **simulada** conforme `members.md`; falta repetir com a API real.
+
+- **Catálogo:** `getMemberCatalog()` junta `GET /members/assignment-options` e `GET /lines`. Cada parte pode faltar: a tela mostra os vínculos atuais só para leitura, salva o resto e oferece **Carregar de novo** sem perder o rascunho.
+- **Rascunho:** listas continuam em texto (`readIds`, `readGuides`), para comparação, conflito e envio parcial funcionarem como nos outros campos.
+- **Guias sem permissão:** `parseMember` os descarta mesmo que a API os envie. No rascunho o campo fica vazio e nunca é enviado. A ação exige `member:guides` sempre que o envio tem guias. Quem perde a permissão durante a edição perde também os guias da tela ao comparar versões.
+- **Alterações:** `src/lib/member-audit.ts` monta os textos no servidor. Guias, motivo da licença e nome de usuário viram só o aviso de mudança para quem não tem a permissão. Campo desconhecido aparece como “Outro dado alterado”, sem valor.
+- **Filtro:** a hierarquia entra na seleção guardada na aba.
+
+### Diferenças em relação ao desenho
+
+- Incluir um Orixá pede **Adicionar** depois da escolha: sem o botão, navegar pela lista com as setas do teclado já incluiria opções.
+- Todos os rótulos de situação entraram aqui, pois as alterações os exibem.
+
+### Limite
+
+- Abrir a edição faz quatro chamadas à API, que aceita 10 a cada 30 segundos.
 
 ## WEB-06 — Prazo de retorno (#121)
 

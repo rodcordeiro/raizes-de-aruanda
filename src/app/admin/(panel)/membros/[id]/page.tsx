@@ -7,6 +7,7 @@ import { DENIED, MemberFailure } from "../failure";
 import { memberId } from "./member-id";
 import { RecordTabs } from "./record-tabs";
 import { AccessSection } from "./sections/access";
+import { GuidesSection } from "./sections/guides";
 import { PeriodsSection } from "./sections/periods";
 import { RegistrationSection } from "./sections/registration";
 import { ReligionSection } from "./sections/religion";
@@ -38,11 +39,14 @@ export default async function FichaPage({ params, searchParams }: {
         <div>
           <h1 className="admin-page-title">{member.name || "Nome não informado"}</h1>
           <p className="admin-page-lead">
-            {[statusLabel(member.status), member.age === null ? "Idade não informada" : formatAge(member.age)].join(" · ")}
+            {[statusLabel(member.status), member.hierarchy?.name, member.age === null ? "Idade não informada" : formatAge(member.age)].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="admin-actions">
-          {memberAllowed(session, "member:edit") ? <a className="admin-btn" href={`${MEMBERS_PATH}/${id}/editar`}>Editar ficha</a> : null}
+          {memberAllowed(session, "member:edit") ? <>
+            <a className="admin-btn admin-btn--ghost" href={`${MEMBERS_PATH}/${id}/auditoria`}>Ver alterações</a>
+            <a className="admin-btn" href={`${MEMBERS_PATH}/${id}/editar`}>Editar ficha</a>
+          </> : null}
           <WikiHelp module="membros" guideId="membros-consultar" />
         </div>
       </header>
@@ -60,6 +64,7 @@ export default async function FichaPage({ params, searchParams }: {
         </>}
         religiao={<>
           <ReligionSection member={member} />
+          {member.guides ? <GuidesSection guides={member.guides} /> : null}
           <StatusSection member={member} />
           <PeriodsSection member={member} />
         </>} />

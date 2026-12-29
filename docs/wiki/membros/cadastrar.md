@@ -25,7 +25,7 @@ Você precisa de permissão para consultar e editar filhos. Tenha em mãos:
 4. Se a pessoa for menor de idade, preencha **Responsável legal** e a **Data da conferência do responsável**. Seu nome fica registrado como conferente. Não guarde cópia de documentos.
 5. Se o contato de emergência for o responsável, selecione **Copiar dados do responsável**.
 6. Selecione **Continuar**. Nada é gravado ainda.
-7. Na etapa **Religião**, informe a data de ingresso, se souber. Tudo nesta etapa é opcional. Para rever a primeira etapa, selecione **Voltar**: os dados continuam lá.
+7. Na etapa **Religião**, informe coroa, ajuntó, hierarquia, funções, cargos e data de ingresso, se souber. Os guias aparecem só para quem tem permissão. Tudo nesta etapa é opcional e pode ser preenchido depois. Para rever a primeira etapa, selecione **Voltar**: os dados continuam lá.
 8. Selecione **Cadastrar filho** uma única vez.
 
 **Resultado esperado**

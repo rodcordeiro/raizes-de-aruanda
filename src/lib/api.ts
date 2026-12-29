@@ -71,8 +71,8 @@ async function readJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function getLines() {
-  const response = await apiFetch("/api/v1/lines");
+export async function getLines(signal?: AbortSignal) {
+  const response = await apiFetch("/api/v1/lines", { signal });
   if (!response.ok) {
     throw new Error(await readError(response));
   }
