@@ -1,10 +1,16 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveProfile } from "@/app/admin/actions";
+import { changePassword } from "@/app/admin/actions";
+import { exclusive } from "@/lib/session-recovery";
 
-export function ProfileForm({ name, username }: { name: string; username: string }) {
-  const [state, action, pending] = useActionState(saveProfile, { error: "" });
+/** Usuário e nome são só consulta; o único dado que esta tela altera é a senha. */
+export function PasswordForm({ name, username }: { name: string; username: string }) {
+  // Espera uma renovação em curso em outra aba, para que ela não devolva cookies já encerrados.
+  const [state, action, pending] = useActionState(
+    (previous: { error: string }, data: FormData) => exclusive(() => changePassword(previous, data)),
+    { error: "" },
+  );
 
   return (
     <form className="admin-form" action={action}>
@@ -17,38 +23,37 @@ export function ProfileForm({ name, username }: { name: string; username: string
         <label className="admin-label" htmlFor="username">
           Usuário
         </label>
-        <input className="admin-input" id="username" value={username} readOnly />
-        <p className="admin-hint">O login não muda nesta tela.</p>
+        <input className="admin-input" id="username" value={username} autoComplete="username" readOnly />
       </div>
       <div className="admin-field">
         <label className="admin-label" htmlFor="name">
           Nome
         </label>
-        <input className="admin-input" id="name" name="name" type="text" required maxLength={255} defaultValue={name} />
+        <input className="admin-input" id="name" value={name} readOnly aria-describedby="name-hint" />
+        <p className="admin-hint" id="name-hint">Para corrigir o nome, fale com a administração.</p>
       </div>
       <div className="admin-field">
         <label className="admin-label" htmlFor="currentPassword">
           Senha atual
         </label>
         <input className="admin-input" id="currentPassword" name="currentPassword" type="password" required autoComplete="current-password" />
-        <p className="admin-hint">Obrigatória para confirmar qualquer alteração.</p>
       </div>
       <div className="admin-field">
         <label className="admin-label" htmlFor="newPassword">
           Nova senha
         </label>
-        <input className="admin-input" id="newPassword" name="newPassword" type="password" autoComplete="new-password" />
-        <p className="admin-hint">Opcional. Em branco, o nome muda e a senha permanece.</p>
+        <input className="admin-input" id="newPassword" name="newPassword" type="password" required autoComplete="new-password" />
       </div>
       <div className="admin-field">
         <label className="admin-label" htmlFor="newPasswordConfirm">
           Confirmar nova senha
         </label>
-        <input className="admin-input" id="newPasswordConfirm" name="newPasswordConfirm" type="password" autoComplete="new-password" />
+        <input className="admin-input" id="newPasswordConfirm" name="newPasswordConfirm" type="password" required autoComplete="new-password" />
       </div>
+      <p className="admin-alert">Ao trocar a senha, todas as suas sessões serão encerradas. Entre de novo com a senha nova.</p>
       <div className="admin-form__actions">
         <button className="admin-btn" type="submit" disabled={pending}>
-          Salvar
+          Trocar senha
         </button>
       </div>
     </form>
