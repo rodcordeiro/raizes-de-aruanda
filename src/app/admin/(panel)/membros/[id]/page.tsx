@@ -1,10 +1,11 @@
 import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts } from "@/components/admin/list";
 import { memberAllowed } from "@/lib/member-access";
-import { getMember, memberSession, orRecover } from "@/lib/member-api";
+import { getAssignmentOptions, getMember, memberSession, orRecover } from "@/lib/member-api";
 import { civilToday, FORM_TRANSITIONS, formatAge, memberTab, MEMBERS_PATH, missingLabels, statusLabel } from "@/lib/members";
 import { DENIED, MemberFailure } from "../failure";
 import { memberId } from "./member-id";
+import { ReadmissionForm } from "./readmission-form";
 import { Reactivate } from "./reactivate";
 import { RecordTabs } from "./record-tabs";
 import { AccessSection } from "./sections/access";
@@ -22,6 +23,7 @@ const SAVED: Record<string, string> = {
   criado: "Filho cadastrado.", salvo: "Ficha salva.",
   block: "Login bloqueado. As sessões foram encerradas.", unblock: "Bloqueio manual retirado.",
   disable: "Cadastro desabilitado. As sessões foram encerradas.", enable: "Cadastro reabilitado.",
+  desligar: "Desligamento registrado. As sessões foram encerradas.", novo_ingresso: "Novo ingresso registrado.",
   licenciar: "Licença registrada.", afastar: "Afastamento registrado. As sessões foram encerradas.",
   suspender: "Suspensão registrada. As sessões foram encerradas.", informar_ativo: "Situação informada.", reativar: "Filho reativado.",
 };
@@ -41,6 +43,10 @@ export default async function FichaPage({ params, searchParams }: {
   const { ok, aviso, aba } = await searchParams;
   const missing = missingLabels(member);
   const back = member.possibleTransitions.find(({ action }) => action === "reativar");
+  const readmission = member.possibleTransitions.find(({ action }) => action === "novo_ingresso");
+  const eligibleOn = member.returnEligibility?.eligibleOn;
+  const readmissionAllowed = memberAllowed(session, "member:status") && readmission && member.returnEligibility?.eligible && eligibleOn && member.settingsRevision;
+  const readmissionOptions = readmissionAllowed ? await getAssignmentOptions() : null;
   const changes = member.possibleTransitions.some(({ action }) => (FORM_TRANSITIONS as readonly string[]).includes(action));
   return (
     <div className="membros">
@@ -55,6 +61,7 @@ export default async function FichaPage({ params, searchParams }: {
         <div className="admin-actions">
           {memberAllowed(session, "member:edit") ? <a className="admin-btn admin-btn--ghost" href={`${MEMBERS_PATH}/${id}/auditoria`}>Ver alterações</a> : null}
           {changes ? <a className="admin-btn admin-btn--ghost" href={`${MEMBERS_PATH}/${id}/situacao`}>Alterar situação</a> : null}
+          {readmissionAllowed && readmissionOptions?.hierarchies && readmissionOptions.functions ? <ReadmissionForm name={member.name} id={id} revision={member.revision} settingsRevision={member.settingsRevision!} eligibleOn={eligibleOn!} earliestOn={readmission.earliestOn ?? eligibleOn!} today={civilToday()} hierarchy={member.hierarchy?.id ?? null} assigned={member.functions.map(({ id }) => id)} hierarchies={readmissionOptions.hierarchies} functions={readmissionOptions.functions} /> : null}
           {back ? <Reactivate today={civilToday()} earliestOn={back.earliestOn} eligibleOn={member.returnEligibility?.eligibleOn ?? null}
             since={member.transitions.at(-1)?.effectiveOn ?? null}
             member={{ id, revision: member.revision, name: member.name, status: member.status, access: member.access }} /> : null}
@@ -62,6 +69,7 @@ export default async function FichaPage({ params, searchParams }: {
           <WikiHelp module="membros" guideId="membros-consultar" />
         </div>
       </header>
+      {readmissionAllowed && (!readmissionOptions?.hierarchies || !readmissionOptions.functions) ? <p className="admin-alert" role="alert">Não foi possível carregar atribuições para o novo ingresso. Recarregue a ficha.</p> : null}
       <Alerts ok={ok ? SAVED[ok] : undefined} />
       {aviso === "sessoes" ? (
         <p className="admin-alert" role="status">

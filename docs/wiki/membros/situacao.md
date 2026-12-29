@@ -1,6 +1,6 @@
 ---
 id: membros-situacao
-title: "Como registrar licença, afastamento ou suspensão?"
+title: "Como registrar licença, afastamento suspensão ou desligamento?"
 description: "Escolha a situação certa e entenda as datas e o efeito sobre o login."
 module: membros
 order: 35
@@ -16,6 +16,8 @@ Você precisa de permissão para consultar filhos e mudar a situação. Antes, e
 
 - **Licença:** a pessoa se ausenta por trabalho ou tratamento de saúde. O login continua disponível, e ela pode voltar a qualquer momento.
 - **Afastamento** ou **Suspensão:** o retorno só é possível depois de seis meses. O login fica indisponível e todas as sessões são encerradas.
+
+- **Desligamento:** encerra o período atual e as sessões. O novo ingresso exige prazo e nova confirmação.
 
 1. Abra **Filhos**, encontre a pessoa e selecione **Abrir ficha**.
 2. Selecione **Alterar situação**, no topo da ficha.

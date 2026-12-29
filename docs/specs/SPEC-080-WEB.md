@@ -281,6 +281,10 @@ Nestes pontos, prevalecem o contrato e o código:
 - **Idempotência:** a chave acompanha o conteúdo. Repetir o mesmo envio usa a mesma chave; mudar o valor ou a revisão gera outra.
 - **`putMemberSettings` e `getMemberSettings`** usam o mesmo núcleo de `mutateMember` e `readMembersApi`.
 
+## WEB-08 — Desligamento e novo ingresso (#123)
+
+Implementação proposta em branch. Desligamento usa o formulário de situação; novo ingresso abre confirmação na ficha somente se a API retornar a transição e o prazo elegível. Exige três giras, datas e confirmação explícita das atribuições e envia `settingsRevision`. Não altera ficha/período antes do sucesso. Falta validação integrada com API real e revisão de testes legados.
+
 ## WEB-02 — Perfil e troca de senha (#118)
 
 **Estado:** integrado em `develop`. Validado com API **simulada** conforme `users.md`; falta repetir com a API real.

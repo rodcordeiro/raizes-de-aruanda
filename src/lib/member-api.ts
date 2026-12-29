@@ -206,6 +206,7 @@ function parseMember(body: unknown, allowed: Allowed): Member {
       })),
     possibleTransitions: allowed("member:status")
       ? data.possibleTransitions.map(({ action, earliestOn }) => ({ action, earliestOn: optional(earliestOn) })) : [],
+    ...(allowed("member:status") && isId(data.settingsRevision) && { settingsRevision: data.settingsRevision }),
     returnEligibility: data.returnEligibility && {
       eligibleOn: optional(data.returnEligibility.eligibleOn), eligible: data.returnEligibility.eligible === true,
     },

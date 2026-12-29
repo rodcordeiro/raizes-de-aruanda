@@ -143,8 +143,35 @@ test('situação: ações só com member:status, e o histórico oculta o motivo 
   assert.ok(manager.includes('Motivo: Tratamento de saúde') && manager.includes('Reativar') && !manager.includes('Alterar situação'));
   assert.match((await pageOf(`${HOME}/${active}`)).text, /Alterar situação/);
   const suspended = (await pageOf(`${HOME}/${waiting}`)).text;
-  assert.ok(suspended.includes('Retorno possível a partir de 02/04/2027.') && !/Reativar|Alterar situação/.test(suspended), 'antes do prazo não há ação');
-  assert.match((await pageOf(`${HOME}/${waiting}/situacao`)).text, /Nenhuma mudança por esta tela é possível/);
+  assert.ok(suspended.includes('Retorno possível a partir de 02/04/2027.') && !suspended.includes('Reativar') && suspended.includes('Alterar situação'), 'antes do prazo só pode desligar');
+  const waitingForm = (await pageOf(`${HOME}/${waiting}/situacao`)).text;
+  assert.match(waitingForm, /Desligamento/);
+  assert.doesNotMatch(waitingForm, /Licença|Suspensão/);
+});
+
+test('desligamento e novo ingresso conferem permissão, prazo, confirmação e preservam a identidade', async () => {
+  api.user.permissions = ['member:read', 'member:status'];
+  const active = store.add({ name: 'Pessoa sintética', access: { loginEnabled: true, hasCredentials: true, blocked: false, disabled: false } });
+  const device = app.device(api.open());
+  const effectiveOn = '2026-01-01';
+  await device.action(`${HOME}/${active.id}`, 'commandTransition', [active.id, 1, { action: 'desligar', effectiveOn }, 'desligar-sintetico']);
+  assert.equal(active.status, 'desligado');
+  assert.equal(active.periods[0].endedOn, effectiveOn);
+  assert.equal(active.access.loginEnabled, false);
+  assert.doesNotMatch((await pageOf(`${HOME}/${active.id}`)).text, /Registrar novo ingresso/);
+  Object.assign(active, { possibleTransitions: [{ action: 'novo_ingresso', earliestOn: '2026-07-01' }], returnEligibility: { eligible: true, eligibleOn: '2026-07-01' }, settingsRevision: 3 });
+  assert.match((await pageOf(`${HOME}/${active.id}`)).text, /Registrar novo ingresso/);
+  const command = { action: 'novo_ingresso', effectiveOn: '2026-08-03', settingsRevision: 3, threeGirasAttested: true, firstGiraOn: '2026-07-05', acceptedOn: '2026-08-02', hierarchyId: 3, functionIds: [1], confirmed: true };
+  const count = store.commands.length;
+  await device.action(`${HOME}/${active.id}`, 'commandTransition', [active.id, 2, { ...command, confirmed: false }, 'ingresso-invalido']);
+  assert.equal(store.commands.length, count);
+  await device.action(`${HOME}/${active.id}`, 'commandTransition', [active.id, 2, command, 'ingresso-sintetico']);
+  assert.equal(active.status, 'ativo');
+  assert.equal(active.periods.length, 2);
+  assert.equal(active.periods[1].startedOn, command.effectiveOn);
+  assert.equal(active.hierarchy.id, 3);
+  assert.equal(active.access.loginEnabled, true);
+  assert.equal(store.members.get(active.id), active);
 });
 
 test('sem member:guides, a ação direta não envia guias', async () => {
@@ -710,7 +737,7 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     api.user.permissions = ['member:read', 'member:status'];
     const { id: member } = store.add({ name: 'Ana Exemplo', possibleTransitions: ['licenciar', 'afastar', 'suspender', 'desligar'].map(action => ({ action, earliestOn: '2015-05-04' })) });
     const tab = await open(`${HOME}/${member}/situacao`);
-    assert.ok(!(await tab.text()).includes('Desligamento'), 'desligar ainda não é oferecido');
+    assert.ok((await tab.text()).includes('Desligamento'), 'desligar é oferecido pela API');
     await tab.type('situacao-action', 'afastar');
     await tab.type('situacao-effectiveOn', '2026-08-31');
     await tab.sees('O retorno só será possível a partir de 28/02/2027');

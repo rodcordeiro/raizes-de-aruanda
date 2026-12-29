@@ -54,13 +54,15 @@ export async function commandAccess(id: number, revision: number, action: Access
 /** Muda a situação. Só os campos da ação escolhida seguem, e o retorno leva a confirmação feita no modal. */
 export async function commandTransition(id: number, revision: number, command: TransitionCommand, idempotencyKey: string): Promise<MutationResult> {
   const { action, effectiveOn, leaveCategory, expectedReturnOn } = command;
-  if (!isId(id) || !isId(revision) || ![...FORM_TRANSITIONS, "reativar"].includes(action)) return { ok: false, kind: "missing", message: "Ação inválida." };
+  if (!isId(id) || !isId(revision) || ![...FORM_TRANSITIONS, "reativar", "novo_ingresso"].includes(action)) return { ok: false, kind: "missing", message: "Ação inválida." };
+  if (action === "novo_ingresso" && (!isId(command.settingsRevision) || command.confirmed !== true || command.threeGirasAttested !== true || !command.firstGiraOn || !command.acceptedOn || (command.hierarchyId !== null && !isId(command.hierarchyId)) || !Array.isArray(command.functionIds) || command.functionIds.some(value => !isId(value)))) return { ok: false, kind: "invalid", message: "Confirme os dados e as atribuições do novo ingresso." };
   return mutateMember({
     path: `/${id}/transitions`, method: "POST", permissions: ["member:status"], idempotencyKey: String(idempotencyKey),
     body: {
       revision, action, effectiveOn,
       ...(action === "licenciar" && { leaveCategory, ...(expectedReturnOn && { expectedReturnOn }) }),
       ...(action === "reativar" && { confirmed: true }),
+      ...(action === "novo_ingresso" && { confirmed: true, settingsRevision: command.settingsRevision, threeGirasAttested: true, firstGiraOn: command.firstGiraOn, acceptedOn: command.acceptedOn, hierarchyId: command.hierarchyId, functionIds: command.functionIds }),
     },
   });
 }
