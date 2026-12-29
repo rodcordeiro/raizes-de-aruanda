@@ -27,4 +27,4 @@ A ficha mostra **Filho reativado.** e a situação **Ativo**. Depois de afastame
 
 - **Reativar não aparece:** o prazo de seis meses ainda não terminou. A aba **Religião** mostra a partir de quando o retorno é possível.
 - **O login continua indisponível:** o cadastro pode estar desabilitado. Confira **Acesso ao sistema**, na aba **Cadastro**.
-- **A pessoa foi desligada:** o retorno exige um novo ingresso, que ainda não está disponível nesta tela.
+- **A pessoa foi desligada:** o retorno exige um novo ingresso. Quando o prazo indicado pela API terminar, abra **Registrar novo ingresso**, informe as datas, confirme as três giras após o prazo e as atribuições. Confira antes de confirmar.

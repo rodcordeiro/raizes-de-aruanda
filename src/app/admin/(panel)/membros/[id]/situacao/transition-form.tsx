@@ -18,6 +18,7 @@ const TEXTS: Record<FormTransition, { option: string; submit: string }> = {
   licenciar: { option: "Licença", submit: "Registrar licença" },
   afastar: { option: "Afastamento", submit: "Registrar afastamento" },
   suspender: { option: "Suspensão", submit: "Registrar suspensão" },
+  desligar: { option: "Desligamento", submit: "Confirmar desligamento" },
   informar_ativo: { option: "Ativo", submit: "Informar como ativo" },
 };
 const FIELDS = ["action", "effectiveOn", "leaveCategory", "expectedReturnOn"] as const;
@@ -40,7 +41,7 @@ export function TransitionForm({ id, today, own, initial }: { id: number; today:
   const chosen = options.find(({ action }) => action === draft.action);
   const action = chosen?.action as FormTransition | undefined;
   const leave = action === "licenciar";
-  const restricts = action === "afastar" || action === "suspender";
+  const restricts = action === "afastar" || action === "suspender" || action === "desligar";
   const leaving = useDiscardGuard(draft.action !== "" || draft.effectiveOn !== today);
 
   useEffect(() => {
@@ -112,7 +113,7 @@ export function TransitionForm({ id, today, own, initial }: { id: number; today:
     "aria-describedby": [errors[field] && `situacao-${field}-erro`, hint && `situacao-${field}-dica`].filter(Boolean).join(" ") || undefined,
   });
   const error = (field: keyof Errors) => errors[field] ? <p className="admin-field__error" id={`situacao-${field}-erro`}>{errors[field]}</p> : null;
-  const until = restricts && draft.effectiveOn ? addMonths(draft.effectiveOn, SUSPENSION_MONTHS) : null;
+  const until = (action === "afastar" || action === "suspender") && draft.effectiveOn ? addMonths(draft.effectiveOn, SUSPENSION_MONTHS) : null;
 
   return (
     <form className="membros-form" noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
@@ -163,6 +164,7 @@ export function TransitionForm({ id, today, own, initial }: { id: number; today:
           <div role="status" className="membros-form__stack">
             {leave ? <p className="admin-alert">O acesso continua disponível durante a licença. O retorno pode acontecer antes da data prevista.</p> : null}
             {until ? <p className="admin-alert">O retorno só será possível a partir de {formatDate(until)}, seis meses depois da data efetiva. Ele não é automático.</p> : null}
+            {action === "desligar" ? <p className="admin-alert">O período atual será encerrado. Um novo ingresso exige o prazo definido pela Casa, três giras após esse prazo e uma nova aceitação.</p> : null}
             {restricts ? <p className="admin-alert">
               O login ficará indisponível e todas as sessões abertas serão encerradas, em todos os dispositivos.
               {own ? " Este é o seu próprio cadastro: você sairá do sistema agora." : ""}

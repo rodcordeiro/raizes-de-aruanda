@@ -60,6 +60,7 @@ export type Member = {
   transitions: MemberTransition[];
   /** O que a API permite hoje. Vazio para quem não tem `member:status`. */
   possibleTransitions: { action: string; earliestOn: string | null }[];
+  settingsRevision?: number;
   returnEligibility: { eligibleOn: string | null; eligible: boolean } | null;
   hierarchy: MemberOption | null;
   functions: MemberFunction[];
@@ -91,11 +92,12 @@ export const statusRestrictsLogin = (status: string | null) => ["afastado", "sus
 /** Motivos de licença, sem diagnóstico. */
 export const LEAVE_LABELS: Record<string, string> = { profissional: "Atividade profissional", saude: "Tratamento de saúde" };
 
-/** Mudanças feitas em Alterar situação. `reativar` tem modal próprio; desligamento e novo ingresso são da WEB-08. */
-export const FORM_TRANSITIONS = ["licenciar", "afastar", "suspender", "informar_ativo"] as const;
+/** Mudanças feitas em Alterar situação. `reativar` e `novo_ingresso` têm fluxos próprios. */
+export const FORM_TRANSITIONS = ["licenciar", "afastar", "suspender", "informar_ativo", "desligar"] as const;
 export type FormTransition = typeof FORM_TRANSITIONS[number];
 export type TransitionCommand = {
-  action: FormTransition | "reativar"; effectiveOn: string; leaveCategory?: string; expectedReturnOn?: string;
+  action: FormTransition | "reativar" | "novo_ingresso"; effectiveOn: string; leaveCategory?: string; expectedReturnOn?: string;
+  settingsRevision?: number; threeGirasAttested?: boolean; firstGiraOn?: string; acceptedOn?: string; hierarchyId?: number | null; functionIds?: number[]; confirmed?: boolean;
 };
 
 /** Espera de afastamento e suspensão. Só para avisar antes do registro: quem decide é a API. */
