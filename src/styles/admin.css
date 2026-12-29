@@ -284,6 +284,44 @@ button.admin-header__logout {
   justify-content: flex-end;
 }
 
+/* Abas */
+.admin-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-tab {
+  min-height: var(--touch);
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-tab[aria-selected="true"] {
+  border-bottom-color: var(--brand);
+  background: var(--active-tint);
+}
+
+.admin-tab:hover {
+  background: var(--surface-muted);
+}
+
+.admin-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+@media (max-width: 768px) {
+  .admin-tab {
+    flex: 1 1 0;
+  }
+}
+
 /* Table / list */
 .admin-table-wrap {
   width: 100%;

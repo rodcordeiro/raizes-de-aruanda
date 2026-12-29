@@ -7,7 +7,7 @@ order: 31
 permissions: ["member:read","member:edit"]
 keywords: ["atualizar","completar","contato","telefone","conflito","cadastro incompleto"]
 related: ["membros-consultar","membros-cadastrar"]
-updatedAt: 2026-12-28
+updatedAt: 2026-12-29
 ---
 
 Corrija dados pessoais, contatos e responsável legal. A situação e o acesso não mudam por esta tela.
@@ -15,8 +15,8 @@ Corrija dados pessoais, contatos e responsável legal. A situação e o acesso n
 Você precisa de permissão para consultar e editar filhos.
 
 1. Abra **Filhos**, encontre a pessoa e selecione **Abrir ficha**.
-2. Selecione **Editar ficha** e altere os campos.
-3. Selecione **Salvar ficha**.
+2. Selecione **Editar ficha** e altere os campos nas abas **Cadastro** e **Religião**. Trocar de aba não perde o que você digitou.
+3. Selecione **Salvar ficha**. As duas abas são gravadas juntas.
 
 **Resultado esperado**
 
@@ -24,6 +24,7 @@ A ficha abre atualizada, com a mensagem **Ficha salva.**
 
 **Problemas comuns**
 
+- **Corrija estes campos:** a aba mostra quantos erros tem, e a tela leva você ao primeiro campo.
 - **Cadastro incompleto:** você pode preencher uma parte agora e completar depois. O que já estava preenchido pode ser corrigido, mas não apagado.
 - **Outra pessoa alterou esta ficha:** nada foi salvo, e o que você digitou continua na tela. Selecione **Comparar com a versão atual**, confira as diferenças e salve de novo. Para desistir do que digitou, use **Descartar o que digitei**.
 - **Não foi possível confirmar se a alteração foi salva:** selecione **Comparar com a versão atual**. A tela avisa se seus dados já estão salvos.
