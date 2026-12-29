@@ -93,8 +93,21 @@ export function mutateMember({ path, ...command }: Command) {
   });
 }
 
+/** O link é uma credencial: só devolver ao operador autorizado, sem persistir. */
+export function issueMemberInvitation(id: number, revision: number, username: string) {
+  return mutate({ path: `/members/${id}/invitations`, method: "POST", permissions: ["user:invite"], body: { revision, ...(username && { username }) } }, saved => {
+    if (!isId(saved.id) || saved.id !== id || !isId(saved.revision) || typeof saved.link !== "string" || typeof saved.expiresAt !== "string" || !Number.isFinite(Date.parse(saved.expiresAt))) throw new Error("Contrato de convite inválido.");
+    const url = new URL(saved.link);
+    const code = url.searchParams.get("codigo");
+    if ((url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) || url.username || url.password || url.pathname !== "/convite" || url.hash || [...url.searchParams.keys()].length !== 1 || !code || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code)) throw new Error("Contrato de convite inválido.");
+    return { id, revision: saved.revision, link: saved.link, expiresAt: saved.expiresAt };
+  });
+}
+
 /** Recusas que não vêm de edição simultânea: comparar versões não resolveria. */
 const REFUSALS: Record<string, string> = {
+  member_invitation_not_allowed: "O cadastro não está elegível para receber convite. Atualize a ficha.",
+  member_username_taken: "Esse nome de usuário já está reservado. Escolha outro.",
   LAST_ADMIN_PROTECTED: "Esta mudança deixaria a Casa sem administrador com acesso, por isso nada foi feito. Habilite outro administrador e tente de novo.",
   member_transition_not_allowed: "A situação atual não permite esta mudança, e nada foi feito. Ela pode ter mudado desde que você abriu a tela.",
   member_return_not_eligible: "O prazo de retorno ainda não terminou, e nada foi feito. Confira a data na ficha.",

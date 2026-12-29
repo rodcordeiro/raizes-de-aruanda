@@ -86,7 +86,7 @@ export default async function FichaPage({ params, searchParams }: {
       <RecordTabs initial={memberTab(aba)}
         cadastro={<>
           <RegistrationSection member={member} />
-          <AccessSection member={member} canManage={memberAllowed(session, "member:access")} own={session.user.id === id} />
+          <AccessSection member={member} canManage={memberAllowed(session, "member:access")} canInvite={memberAllowed(session, "user:invite")} own={session.user.id === id} />
         </>}
         religiao={<>
           <ReligionSection member={member} />
