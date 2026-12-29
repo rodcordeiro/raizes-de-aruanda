@@ -7,7 +7,7 @@ order: 27
 permissions: ["role:assign"]
 keywords: ["acesso","usuário","atribuição"]
 related: ["roles-gerenciar"]
-updatedAt: 2026-12-22
+updatedAt: 2026-12-28
 ---
 
 Você precisa de autorização para administrar os acessos.
@@ -24,4 +24,4 @@ Cada vínculo é salvo separadamente. Uma permissão concedida por outra role co
 
 **Problemas comuns**
 
-Se a lista atingir 20 resultados, refine a pesquisa. O sistema impede remover o acesso do último administrador. Se a conexão falhar, consulte o usuário novamente antes de repetir a alteração.
+Só aparecem pessoas com usuário de login. Se alguém não aparecer, confira a ficha em **Filhos**, caso tenha acesso. Se a lista atingir 20 resultados, refine a pesquisa. O sistema impede remover o acesso do último administrador. Se a conexão falhar, consulte o usuário novamente antes de repetir a alteração.

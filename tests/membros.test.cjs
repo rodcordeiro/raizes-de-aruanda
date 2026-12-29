@@ -1,0 +1,411 @@
+// Cadastro de filhos (SPEC-080 A01 a A03, A12, A15, A16, A38, A42) pelo que a pessoa vê e pelo que chega à API.
+const { test, before, after, beforeEach, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const { startApp } = require('./support/app.cjs');
+const { executable, startBrowser } = require('./support/browser.cjs');
+const { mockMembers } = require('./support/members.cjs');
+
+const HOME = '/admin/membros';
+const LIST = 'GET /api/v1/members', CREATE = 'POST /api/v1/members';
+const EDITOR = ['member:read', 'member:edit'];
+let app, api, store;
+
+before(async () => {
+  app = await startApp();
+  api = app.api;
+}, { timeout: 300000 });
+after(() => app?.stop());
+beforeEach(() => {
+  api.reset();
+  store = mockMembers(api);
+  Object.assign(api.user, { id: 1, permissions: EDITOR, permissionsAvailable: true });
+});
+
+const reachedMembers = () => api.calls.filter(call => call.route.includes('/members'));
+/** Texto da página como o servidor o envia, sem os comentários e as marcações do React. */
+const pageOf = async path => {
+  const html = await (await app.device(api.open()).request(path)).text();
+  return { html, text: html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
+};
+/** Data civil em São Paulo, deslocada em anos e dias. */
+const civil = (years = 0, days = 0) => {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).split('-').map(Number);
+  return new Date(Date.UTC(y + years, m - 1, d + days)).toISOString().slice(0, 10);
+};
+
+test('sem member:read literal não há menu, página nem consulta, mesmo por acesso direto', async () => {
+  const { id, name } = store.add();
+  for (const user of [
+    { permissions: ['ponto:read'] }, { permissions: ['member:*'] }, { permissions: ['member:edit'] },
+    { permissions: [] }, { permissions: EDITOR, permissionsAvailable: false },
+  ]) {
+    Object.assign(api.user, { permissionsAvailable: true }, user);
+    for (const path of [HOME, `${HOME}/novo`, `${HOME}/${id}`, `${HOME}/${id}/editar`]) {
+      const { html, text } = await pageOf(path);
+      assert.match(text, /Acesso negado/, `${path} ${JSON.stringify(user)}`);
+      assert.ok(!html.includes(`href="${HOME}"`) && !html.includes(name), path);
+    }
+    const device = app.device(api.open());
+    assert.match(await (await device.action(HOME, 'searchMembers', [{ q: '', status: '', page: 1 }])).text(), /"kind":"denied"/);
+  }
+  assert.deepEqual(reachedMembers(), []);
+});
+
+test('quem só consulta abre a ficha, mas não cadastra nem altera, inclusive chamando a ação direto', async () => {
+  const { id, name } = store.add();
+  api.user.permissions = ['member:read'];
+  assert.ok((await pageOf(HOME)).html.includes(`href="${HOME}"`), 'menu');
+  assert.ok(!(await pageOf(HOME)).text.includes('Novo filho'));
+  const detail = await pageOf(`${HOME}/${id}`);
+  assert.ok(detail.text.includes(name) && !detail.text.includes('Editar ficha'));
+  for (const path of [`${HOME}/novo`, `${HOME}/${id}/editar`]) assert.match((await pageOf(path)).text, /Acesso negado/);
+
+  const device = app.device(api.open());
+  assert.match(await (await device.action(HOME, 'createMember', [{ name: 'Intrusa' }, 'chave-sintetica'])).text(), /"kind":"denied"/);
+  assert.match(await (await device.action(HOME, 'updateMember', [id, 1, {}, { name: 'Intrusa' }])).text(), /"kind":"denied"/);
+  assert.equal(store.sent.length, 0);
+});
+
+test('a ficha mostra responsável e conferente do menor, e descarta campos fora do contrato', async () => {
+  const { id } = store.add({
+    name: 'Caio Exemplo', birthDate: '2012-05-14', age: 14, joinedOn: '2020-02-01',
+    guardian: { name: 'Rui Exemplo', relationship: 'Pai', phone: null, whatsapp: '11900000011', verifiedOn: '2026-01-31', verifiedBy: { id: 9, name: 'Conferente Exemplo' } },
+    periods: [{ id: 1, startedOn: '2020-02-01', endedOn: '2021-03-02' }, { id: 2, startedOn: '2022-04-03', endedOn: null }],
+    access: { loginEnabled: true }, guides: [{ name: 'Guia Sigilosa' }],
+  });
+  const { html, text } = await pageOf(`${HOME}/${id}`);
+  for (const expected of ['Ativo · 14 anos', '14/05/2012', `${id} (não muda)`, 'Rui Exemplo · Pai', 'WhatsApp (11) 90000-0011',
+    'Conferido em 31/01/2026 por Conferente Exemplo', 'Desde 01/02/2020, encerrado em 02/03/2021.', 'Desde 03/04/2022, em andamento.', 'Disponível']) {
+    assert.ok(text.includes(expected), expected);
+  }
+  const editor = await pageOf(`${HOME}/${id}/editar`);
+  assert.ok(editor.html.includes('Rui Exemplo'));
+  for (const page of [html, editor.html]) assert.ok(!page.includes('Guia Sigilosa'), 'dado restrito não pode chegar ao navegador');
+});
+
+test('cadastro legado aparece como incompleto e sem situação, nunca como ativo', async () => {
+  const { id } = store.add({ name: 'Legado Exemplo', birthDate: null, age: null, phone: null, emergencyContact: null, status: null, periods: [], registrationIncomplete: true });
+  const { text } = await pageOf(`${HOME}/${id}`);
+  for (const expected of ['Situação não informada · Idade não informada', 'Falta informar: data de nascimento, telefone ou WhatsApp, contato de emergência',
+    'Nenhum período registrado', 'Sem login disponível']) assert.ok(text.includes(expected), expected);
+  assert.doesNotMatch(text, /Situação atual Ativo/);
+});
+
+test('ficha inexistente e API fora têm mensagens próprias', async () => {
+  const { id, name } = store.add();
+  assert.match((await pageOf(`${HOME}/999`)).text, /Filho não encontrado.*Voltar à lista/);
+  for (const fault of [[500], [503], 'drop']) {
+    api.faults[`GET /api/v1/members/${id}`] = fault;
+    const { text } = await pageOf(`${HOME}/${id}`);
+    assert.match(text, /Não foi possível consultar.*Tentar de novo/, String(fault));
+    assert.ok(!text.includes(name) && !text.includes('não encontrado'));
+  }
+});
+
+describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encontrado; informe BROWSER_PATH' }, () => {
+  let browser;
+  before(async () => { browser = await startBrowser(); }, { timeout: 60000 });
+  after(() => browser?.stop());
+
+  const button = text => `[...document.querySelectorAll("button, a")].find(b => b.textContent.trim() === ${JSON.stringify(text)})`;
+  const id = field => `campo-${field.replace('.', '-')}`;
+  /** Abre uma aba com sessão válida e atalhos para o que a pessoa faz na tela. */
+  async function open(path) {
+    const device = await browser.device();
+    const tokens = api.open();
+    await device.setCookies(app.origin, { raizes_access: tokens.accessToken, raizes_refresh: tokens.refreshToken });
+    const tab = await device.tab(app.origin + path);
+    const sees = text => tab.until(`document.body?.innerText.includes(${JSON.stringify(text)})`);
+    const click = async text => { await tab.until(`!!${button(text)} && !${button(text)}.disabled`); await tab.evaluate(`${button(text)}.click()`); };
+    const type = async (target, value) => {
+      await tab.until(`!!document.getElementById("${target}")`);
+      await tab.evaluate(`(() => {
+        const field = document.getElementById("${target}");
+        const proto = field.tagName === "SELECT" ? HTMLSelectElement : HTMLInputElement;
+        Object.getOwnPropertyDescriptor(proto.prototype, "value").set.call(field, ${JSON.stringify(value)});
+        field.dispatchEvent(new Event(field.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      })()`);
+    };
+    const fill = async values => { for (const [field, value] of Object.entries(values)) await type(id(field), value); };
+    const value = field => tab.evaluate(`document.getElementById("${id(field)}").value`);
+    const text = () => tab.evaluate('document.body.innerText');
+    // Antes de o React assumir o formulário, digitar e clicar não têm efeito.
+    const ready = () => tab.until(`Object.keys(document.querySelector("form.membros-form, form.membros-filters") ?? {}).some(key => key.startsWith("__reactProps"))`);
+    await ready();
+    return { ...tab, device, sees, click, type, fill, value, text, ready };
+  }
+  const search = async (tab, term) => { await tab.type('membros-busca', term); await tab.click('Filtrar'); };
+  const adult = { name: 'Dora Exemplo', birthDate: '1998-07-20', phone: '(11) 90000-0100', 'emergencyContact.name': 'Eva Exemplo', 'emergencyContact.relationship': 'Mãe', 'emergencyContact.whatsapp': '11 90000-0101' };
+
+  test('busca por apelido, conflito ao salvar mantém o rascunho e a volta traz a lista filtrada', async () => {
+    const { id: ana } = store.add({ name: 'Ana Exemplo da Silva', socialName: 'Aninha', email: 'ana@exemplo.org' });
+    store.add({ name: 'Bento Exemplo' });
+    const tab = await open(HOME);
+    await tab.sees('Bento Exemplo');
+    await search(tab, 'aninha');
+    await tab.sees('1 filho ·');
+    assert.ok(!(await tab.text()).includes('Bento Exemplo'));
+    assert.equal(await tab.evaluate('location.href + JSON.stringify(history.state) + JSON.stringify(localStorage) + document.title').then(all => /aninha/i.test(all)), false,
+      'a busca não pode ir para endereço, histórico ou armazenamento permanente');
+
+    await tab.click('Abrir ficha');
+    await tab.click('Editar ficha');
+    await tab.ready();
+    await tab.fill({ email: 'novo@exemplo.org', phone: '(11) 90000-0009' });
+    store.edit(ana, { name: 'Ana Exemplo Souza', phone: '11900000008' });
+    await tab.click('Salvar ficha');
+    await tab.sees('Outra pessoa alterou esta ficha');
+    assert.equal(await tab.value('email'), 'novo@exemplo.org');
+    assert.equal(await tab.value('phone'), '(11) 90000-0009');
+    assert.equal(store.members.get(ana).email, 'ana@exemplo.org', 'nada foi salvo');
+
+    await tab.click('Comparar com a versão atual');
+    await tab.sees('Nome completo: agora está “Ana Exemplo Souza”. Atualizado no formulário.');
+    await tab.sees('Telefone: agora está “(11) 90000-0008”. Você digitou “(11) 90000-0009”, que vai substituir esse valor.');
+    assert.equal(await tab.value('name'), 'Ana Exemplo Souza');
+    assert.equal(await tab.value('email'), 'novo@exemplo.org');
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    assert.deepEqual(store.sent.at(-1), { email: 'novo@exemplo.org', phone: '(11) 90000-0009', revision: 2 });
+    assert.equal(store.members.get(ana).name, 'Ana Exemplo Souza', 'a alteração da outra pessoa permanece');
+
+    await tab.click('Voltar à lista');
+    await tab.sees('1 filho ·');
+    assert.equal(await tab.evaluate('document.getElementById("membros-busca").value'), 'aninha');
+    assert.equal(store.searches.at(-1).q, 'aninha');
+    await tab.close();
+  });
+
+  test('descartar o rascunho após o conflito exige confirmação e adota a versão atual', async () => {
+    const { id: member } = store.add({ name: 'Ana Exemplo' });
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.fill({ name: 'Meu rascunho' });
+    store.edit(member, { name: 'Versão atual' });
+    await tab.click('Salvar ficha');
+    await tab.click('Comparar com a versão atual');
+    await tab.click('Descartar o que digitei');
+    await tab.until('document.querySelector("dialog.admin-dialog").open');
+    await tab.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await tab.until('!document.querySelector("dialog.admin-dialog").open');
+    assert.equal(await tab.value('name'), 'Meu rascunho', 'cancelar não descarta');
+    await tab.click('Descartar o que digitei');
+    await tab.click('Descartar e usar a versão atual');
+    await tab.sees('O formulário mostra a versão atual.');
+    assert.equal(await tab.value('name'), 'Versão atual');
+    assert.equal(store.sent.length, 1);
+    await tab.close();
+  });
+
+  test('perder a resposta do cadastro e repetir não duplica a pessoa', async () => {
+    const tab = await open(`${HOME}/novo`);
+    await tab.fill(adult);
+    api.faults[CREATE] = 'lose';
+    await tab.click('Cadastrar filho');
+    await tab.sees('não será cadastrada duas vezes');
+    assert.equal(await tab.value('name'), 'Dora Exemplo');
+    assert.equal(store.members.size, 1);
+
+    api.faults = {};
+    await tab.fill({ name: 'Dora Corrigida' });
+    await tab.click('Cadastrar filho');
+    await tab.sees('Uma tentativa anterior já cadastrou esta pessoa');
+    await tab.fill({ name: 'Dora Exemplo' });
+    await tab.click('Cadastrar filho');
+    await tab.sees('Filho cadastrado.');
+    assert.equal(store.members.size, 1);
+    assert.equal(store.keys.size, 1);
+    assert.deepEqual(store.sent[0], {
+      name: 'Dora Exemplo', birthDate: '1998-07-20', phone: '(11) 90000-0100',
+      emergencyContact: { name: 'Eva Exemplo', relationship: 'Mãe', phone: null, whatsapp: '11 90000-0101' },
+    });
+    await tab.close();
+  });
+
+  test('dois cliques seguidos enviam um único cadastro', async () => {
+    const tab = await open(`${HOME}/novo`);
+    await tab.fill(adult);
+    api.delays[CREATE] = 500;
+    await tab.evaluate('(() => { const form = document.querySelector("form.membros-form"); form.requestSubmit(); form.requestSubmit(); })()');
+    await tab.sees('Filho cadastrado.');
+    assert.equal(api.count(CREATE), 1);
+    await tab.close();
+  });
+
+  test('edição gravada sem resposta: a comparação reconhece que já está salva', async () => {
+    const { id: member } = store.add({ name: 'Ana Exemplo' });
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.fill({ name: 'Ana Corrigida' });
+    api.faults[`PATCH /api/v1/members/${member}`] = 'lose';
+    await tab.click('Salvar ficha');
+    await tab.sees('não foi possível confirmar se a alteração foi salva');
+    api.faults = {};
+    await tab.click('Comparar com a versão atual');
+    await tab.sees('já tem tudo o que você digitou');
+    assert.equal(store.sent.length, 1);
+    await tab.close();
+  });
+
+  test('menor exige responsável com conferência, e quem faz 18 anos hoje não', async () => {
+    const tab = await open(`${HOME}/novo`);
+    const { birthDate, ...rest } = adult;
+    await tab.click('Cadastrar filho');
+    await tab.sees('Corrija estes campos:');
+    assert.equal(await tab.evaluate('document.activeElement.id'), 'campo-name', 'foco no primeiro campo inválido');
+    assert.equal(await tab.evaluate('document.getElementById(document.activeElement.getAttribute("aria-describedby")).textContent'), 'Informe o nome completo.');
+
+    await tab.fill({ ...rest, birthDate: civil(-18, 1) });
+    await tab.sees('17 anos. Informe também o responsável legal.');
+    await tab.click('Cadastrar filho');
+    await tab.sees('Nome do responsável: Informe o nome.');
+    assert.equal(await tab.evaluate('document.activeElement.id'), 'campo-guardian-name');
+    await tab.fill({ 'guardian.name': 'Rui Exemplo', 'guardian.relationship': 'Pai', 'guardian.phone': '11900000011' });
+    await tab.click('Cadastrar filho');
+    await tab.sees('Informe a data em que a Casa conferiu o responsável.');
+    await tab.fill({ 'guardian.verifiedOn': civil(0, 1) });
+    await tab.click('Cadastrar filho');
+    await tab.sees('A data não pode ser futura.');
+    assert.equal(store.sent.length, 0, 'nada inválido chega à API');
+
+    await tab.fill({ birthDate: civil(-18) });
+    await tab.sees('18 anos.');
+    await tab.click('Cadastrar filho');
+    await tab.sees('Filho cadastrado.');
+    assert.equal(store.sent[0].guardian, undefined, 'dados do responsável não seguem quando ele não se aplica');
+    await tab.close();
+  });
+
+  test('responsável do menor também como contato de emergência', async () => {
+    const tab = await open(`${HOME}/novo`);
+    await tab.fill({ name: 'Caio Exemplo', birthDate: civil(-10), whatsapp: '11900000010',
+      'guardian.name': 'Rui Exemplo', 'guardian.relationship': 'Pai', 'guardian.phone': '11900000011', 'guardian.verifiedOn': civil() });
+    await tab.click('Copiar dados do responsável');
+    await tab.click('Cadastrar filho');
+    await tab.sees('Conferido em');
+    const rui = { name: 'Rui Exemplo', relationship: 'Pai', phone: '11900000011', whatsapp: null };
+    assert.deepEqual(store.sent[0].emergencyContact, rui);
+    assert.deepEqual(store.sent[0].guardian, { ...rui, verifiedOn: civil() });
+    await tab.close();
+  });
+
+  test('legado aceita complementação parcial, mas não apagar o que já tinha', async () => {
+    const { id: member } = store.add({ name: 'Legado Exemplo', birthDate: null, age: null, emergencyContact: null, status: null, registrationIncomplete: true });
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.fill({ phone: '' });
+    await tab.click('Salvar ficha');
+    await tab.sees('Telefone: Informe telefone, WhatsApp ou os dois.');
+    await tab.fill({ phone: '11900000077' });
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    assert.deepEqual(store.sent, [{ phone: '11900000077', revision: 1 }]);
+    await tab.close();
+  });
+
+  test('recusa de campo pela API volta ao campo, e sessão vencida mantém o rascunho até salvar', async () => {
+    const { id: member } = store.add();
+    const patch = `PATCH /api/v1/members/${member}`;
+    const save = api.routes[patch];
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.fill({ joinedOn: '2001-01-01' });
+    api.routes[patch] = () => [400, { statusCode: 400, code: 'member_dates_invalid', message: 'fixture', fields: ['joinedOn'] }];
+    await tab.click('Salvar ficha');
+    await tab.sees('Data de ingresso: Confira este campo.');
+    assert.equal(await tab.evaluate('document.activeElement.id'), 'campo-joinedOn');
+
+    api.routes[patch] = save;
+    api.expireAccess();
+    await tab.click('Salvar ficha');
+    await tab.sees('Sua sessão terminou e nada foi salvo');
+    assert.equal(await tab.value('joinedOn'), '2001-01-01');
+    const other = await tab.device.tab(app.origin + HOME);
+    await other.until('document.body?.innerText.includes("1 filho ·")');
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    assert.equal(store.members.get(member).joinedOn, '2001-01-01');
+    await tab.close();
+  });
+
+  test('aviso de saída só com alterações, e a seleção some ao sair da conta ou trocar de pessoa', async () => {
+    const { id: member } = store.add({ name: 'Ana Exemplo' });
+    const tab = await open(`${HOME}/${member}/editar`);
+    const blocked = () => tab.evaluate('!window.dispatchEvent(new Event("beforeunload", { cancelable: true }))');
+    assert.equal(await blocked(), false);
+    await tab.fill({ name: 'Outro nome' });
+    await tab.sees('Alterações não salvas.');
+    assert.equal(await blocked(), true);
+    await tab.fill({ name: 'Ana Exemplo' });
+    assert.equal(await blocked(), false);
+
+    await tab.evaluate(`location.assign("${HOME}")`);
+    await tab.until('!!document.getElementById("membros-busca")');
+    await tab.ready();
+    await search(tab, 'ana');
+    await tab.sees('1 filho ·');
+    api.user.id = 2;
+    await tab.evaluate('window.stale = true; location.reload()');
+    await tab.until('!window.stale && document.body?.innerText.includes("1 filho ·")');
+    assert.equal(store.searches.at(-1).q, undefined, 'outra pessoa na mesma aba não herda a busca');
+    await search(tab, 'ana');
+    await tab.sees('Limpar filtros');
+    await tab.click('Sair');
+    await tab.until('location.pathname === "/admin/login"');
+    assert.equal(await tab.evaluate('sessionStorage.length'), 0);
+    await tab.close();
+  });
+
+  test('lista distingue carga, falha, vazio e sem resultado, e lembra a página', async () => {
+    api.delays[LIST] = 1500;
+    const tab = await open(HOME);
+    await tab.sees('Carregando filhos…');
+    await tab.sees('Nenhum filho cadastrado ainda.');
+    api.delays = {};
+    await search(tab, 'ninguém');
+    await tab.sees('Nenhum filho corresponde aos filtros.');
+    api.faults[LIST] = [500];
+    await tab.click('Limpar filtros');
+    await tab.sees('Não foi possível consultar os filhos agora.');
+    assert.ok(!(await tab.text()).includes('Nenhum filho'), 'falha não pode parecer lista vazia');
+
+    api.faults = {};
+    for (let i = 1; i <= 26; i++) store.add({ name: `Pessoa ${String(i).padStart(2, '0')}`, status: i === 26 ? null : 'ativo' });
+    await tab.click('Tentar de novo');
+    await tab.sees('26 filhos · exibindo 1–25');
+    await tab.click('Próxima');
+    await tab.sees('Pessoa 26');
+    await tab.sees('Situação não informada');
+    await tab.click('Abrir ficha');
+    await tab.click('Voltar à lista');
+    await tab.sees('26 filhos · exibindo 26–26');
+
+    // A página guardada deixou de existir: a lista vai para a última que existe.
+    store.members.delete(store.add().id);
+    store.members.delete([...store.members.keys()].at(-1));
+    await tab.evaluate('window.stale = true; location.reload()');
+    await tab.until('!window.stale && document.body?.innerText.includes("25 filhos · exibindo 1–25")');
+    api.delays[LIST] = 300;
+    await tab.type('membros-situacao', 'ativo');
+    await tab.click('Filtrar');
+    await tab.until('!!document.querySelector("[aria-busy=true]")');
+    await tab.until('!document.querySelector("[aria-busy=true]")');
+    assert.deepEqual(store.searches.at(-1), { page: '1', pageSize: '25', status: 'ativo' });
+
+    api.user.permissions = ['ponto:read'];
+    await tab.click('Filtrar');
+    await tab.sees('Acesso negado.');
+    assert.ok(!(await tab.text()).includes('Pessoa 01'), 'perder a permissão descarta os dados da tela');
+    await tab.close();
+  });
+
+  test('em 370 px nada ultrapassa a largura da tela e os alvos de toque têm 44 px', async () => {
+    const { id: member } = store.add({ name: 'Nome Muito Comprido '.repeat(8), email: `${'a'.repeat(80)}@exemplo.org` });
+    for (const path of [HOME, `${HOME}/${member}`, `${HOME}/${member}/editar`]) {
+      const tab = await open(path === `${HOME}/${member}` ? HOME : path);
+      await tab.call('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 1, mobile: true });
+      if (path === `${HOME}/${member}`) await tab.evaluate(`location.assign("${path}")`);
+      await tab.sees('Nome Muito');
+      assert.equal(await tab.evaluate('document.documentElement.scrollWidth'), 370, path);
+      assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll("main .admin-btn, main input, main select")]
+        .filter(e => e.type !== "checkbox" && e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.outerHTML)`), [], path);
+      await tab.close();
+    }
+  });
+});

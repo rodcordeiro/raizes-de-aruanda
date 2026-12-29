@@ -1,0 +1,181 @@
+.membros {
+  overflow-wrap: anywhere;
+}
+
+.membros-back {
+  margin-bottom: 1rem;
+}
+
+.membros-link {
+  text-decoration: underline;
+}
+
+/* Lista */
+.membros-filters__search {
+  flex: 1 1 auto;
+}
+
+.membros-filters .admin-field {
+  min-width: 10rem;
+}
+
+.membros-table td {
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.membros-table .admin-btn,
+.membros-filters .admin-btn {
+  white-space: nowrap;
+}
+
+/* Seções da ficha e do formulário */
+.membros-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.membros-section > * {
+  margin: 0;
+}
+
+.membros-section h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.membros-section > .admin-btn {
+  align-self: flex-start;
+}
+
+.membros-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.membros-facts dt {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.membros-facts dd {
+  margin: 0.25rem 0 0;
+}
+
+.membros-periods {
+  padding-left: 1.25rem;
+}
+
+/* Formulário */
+.membros-form {
+  max-width: 48rem;
+}
+
+.membros-form__messages:focus {
+  outline: none;
+}
+
+.membros-form__messages ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.membros-form__messages > .admin-btn {
+  margin-bottom: 1.25rem;
+}
+
+.membros-form__fields {
+  min-inline-size: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.membros-form__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.membros-form__check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.membros-form__check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--brand);
+}
+
+.membros-form .admin-btn:disabled,
+.admin-pagination .admin-btn:disabled,
+.admin-dialog .admin-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* No celular cada pessoa vira um bloco, com os rótulos junto dos valores. */
+@media (max-width: 768px) {
+  .membros-form__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .membros-table-wrap {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .membros-table {
+    min-width: 0;
+  }
+
+  .membros-table,
+  .membros-table tbody,
+  .membros-table tr,
+  .membros-table td {
+    display: block;
+  }
+
+  .membros-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .membros-table tr {
+    padding: 1rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .membros-table td {
+    padding: 0.125rem 0;
+    border: 0;
+  }
+
+  .membros-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--text-muted);
+  }
+
+  .membros-table .membros-table__name {
+    font-weight: 600;
+  }
+
+  .membros-table .admin-btn {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+}

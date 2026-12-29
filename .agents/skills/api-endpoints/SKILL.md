@@ -53,6 +53,7 @@ DELETE is **200** with an empty body unless the resource file says **204**.
 | [health.md](references/health.md) | Liveness and API version, `/api/health` |
 | [auth.md](references/auth.md) | Login, register, refresh, logout, tokens, session modes and error codes |
 | [users.md](references/users.md) | `/users`, `/me`, profile, role assign by slug |
+| [members.md](references/members.md) | `/members`, filhos da Casa: list, record, create, edit, audit, `Idempotency-Key`, revision conflict |
 | [rbac.md](references/rbac.md) | `/rbac`, role CRUD, versioned grant replacement, legacy grants, assign by id |
 | [categories.md](references/categories.md) | `/categories` |
 | [regencias.md](references/regencias.md) | `/regencias`, `/regencias/current`, regência anual |

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { version as webVersion } from "../../../../package.json";
 import { apiFetch } from "@/lib/api";
+import { memberAllowed } from "@/lib/member-access";
 import { rbacLinks } from "@/lib/rbac-access";
 import { LogoutForm } from "@/components/admin/logout-form";
 import { can, canReadCatalog } from "@/lib/permissions";
@@ -73,6 +74,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             ) : null}
             {session.permissionsAvailable !== false && session.permissions.includes("regencia:read") ? (
               <a className="admin-nav__link" href="/admin/regencias" aria-current={pathname === "/admin/regencias" ? "page" : undefined}>Regência do Ano</a>
+            ) : null}
+            {memberAllowed(session) ? (
+              <a className="admin-nav__link" href="/admin/membros" aria-current={pathname === "/admin/membros" || pathname.startsWith("/admin/membros/") ? "page" : undefined}>Filhos</a>
             ) : null}
             {rbacLinks(session).map(({ href, label }) => (
               <a className="admin-nav__link" href={href} key={href} aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}>

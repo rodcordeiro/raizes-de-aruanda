@@ -44,7 +44,7 @@ async function startBrowser() {
 
   async function device() {
     const { browserContextId } = await send('Target.createBrowserContext');
-    /** `script` roda antes do código da página. */
+    /** `script` roda antes do código da página. `call` envia comandos CDP à aba. */
     const tab = async (url, script) => {
       const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -61,7 +61,7 @@ async function startBrowser() {
         throw new Error(`Tempo esgotado: ${expression}\n${await evaluate('location.href + "\\n" + document.body.innerText')}`);
       };
       await call('Page.navigate', { url });
-      return { evaluate, until, close: () => send('Target.closeTarget', { targetId }) };
+      return { call, evaluate, until, close: () => send('Target.closeTarget', { targetId }) };
     };
     return {
       tab,
