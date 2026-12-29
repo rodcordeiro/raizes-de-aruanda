@@ -5,12 +5,13 @@ import { listMeta, pageStatus } from "@/lib/format";
 import type { MemberPage } from "@/lib/member-api";
 import { NO_FILTERS, readSelection, saveSelection } from "@/lib/member-selection";
 import { MEMBERS_PAGE_SIZE, MEMBERS_PATH, MEMBER_STATUS_LABELS, statusLabel, type MemberFilters, type MemberOption } from "@/lib/members";
+import { ExportButton } from "./export-button";
 import { searchMembers } from "./actions";
 
 type View = { state: "loading" } | { state: "failed"; message: string; denied: boolean } | { state: "ready"; page: MemberPage };
 
 /** Consulta pelo servidor e guarda a seleção só nesta aba. */
-export function MemberList({ userId, hierarchies }: { userId: number; hierarchies: MemberOption[] | null }) {
+export function MemberList({ userId, hierarchies, canExport }: { userId: number; hierarchies: MemberOption[] | null; canExport: boolean }) {
   const [filters, setFilters] = useState<MemberFilters>(NO_FILTERS);
   const [view, setView] = useState<View>({ state: "loading" });
   const [form, setForm] = useState(NO_FILTERS);
@@ -75,6 +76,7 @@ export function MemberList({ userId, hierarchies }: { userId: number; hierarchie
         {filtered ? <button className="admin-btn admin-btn--ghost" type="button" onClick={() => load(NO_FILTERS)}>Limpar filtros</button> : null}
         <button className="admin-btn" type="submit">Filtrar</button>
       </form>
+      {canExport && view.state === "ready" ? <ExportButton format="csv" filters={filters} /> : null}
       <div aria-busy={loading}>
         {loading ? <p className="admin-empty" role="status">Carregando filhos…</p> : null}
         {view.state === "failed" ? (

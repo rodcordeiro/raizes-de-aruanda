@@ -110,13 +110,13 @@ function createApi() {
     api.calls.push({ route, token });
     const fault = api.faults[route];
     if (fault === 'drop') return res.destroy();
-    const [status, body] = Array.isArray(fault) ? fail(...fault) : handle(route, token, raw && JSON.parse(raw), url, req.headers);
+    const [status, body, responseHeaders] = Array.isArray(fault) ? fail(...fault) : handle(route, token, raw && JSON.parse(raw), url, req.headers);
     if (fault === 'lose') return res.destroy();
     const delay = api.delays[route];
     if (typeof delay === 'function') await delay(status);
     else if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    res.writeHead(status, { 'content-type': 'application/json' });
-    res.end(body === undefined ? undefined : JSON.stringify(body));
+    res.writeHead(status, responseHeaders ?? { 'content-type': 'application/json' });
+    res.end(responseHeaders && Buffer.isBuffer(body) ? body : body === undefined ? undefined : JSON.stringify(body));
   });
   return api;
 }
