@@ -157,6 +157,7 @@ Tratar erros de campo na ficha, recusa de acesso sem expor valores, registro aus
 | `/admin/membros/novo` | mais `member:edit` | Cadastro em duas etapas |
 | `/admin/membros/[id]` | `member:read` | Ficha em abas; `?aba=religiao` abre a segunda |
 | `/admin/membros/[id]/editar` | mais `member:edit` | Edição |
+| `/admin/membros/[id]/situacao` | mais `member:status` | Licença, afastamento, suspensão e situação do legado (WEB-07) |
 | `/admin/membros/[id]/auditoria` | mais `member:edit` | Alterações do cadastro (WEB-04) |
 
 A permissão é literal: curinga, lista vazia e permissões indisponíveis não liberam nada. Página e ação conferem no servidor.
@@ -176,7 +177,7 @@ A permissão é literal: curinga, lista vazia e permissões indisponíveis não 
 | `reloadMember(id)` | Relê a ficha após 409 ou resultado incerto, sem sair da página |
 | `ConfirmDialog` | Modal com foco contido, Esc antes do envio e retorno ao acionador |
 | `useDiscardGuard(dirty)` | Aviso de alterações não salvas, extraído da Regência |
-| `MEMBER_STATUS_LABELS` | Rótulos e opções do filtro. Acrescentar as situações de API-10 e API-11 |
+| `MEMBER_STATUS_LABELS` | Rótulos das cinco situações e opções do filtro |
 | `tests/support/members.cjs` | API de filhos com estado para testes: `add`, `edit` (outra pessoa), `sent` |
 
 ### Comportamento
@@ -199,7 +200,6 @@ Nestes pontos, prevalecem o contrato e o código:
 
 - Responsável e emergência têm telefone e WhatsApp separados, e o responsável tem a data de conferência, como no contrato.
 - “Copiar dados do responsável” substitui a caixa “Usar a mesma pessoa”: assim, mudar um contato depois não altera o outro sem aviso.
-- Situação e períodos ainda não mostram “Registrado em” e “Detalhe”. A API-10 passou a devolver as transições, e a WEB-07 as exibe.
 - O desenho mostra o nome de usuário no bloco Acesso, mas a API não o devolve. Exibir só o estado do login.
 - As demais ações do desenho pertencem a outros tickets.
 
@@ -248,6 +248,27 @@ Nestes pontos, prevalecem o contrato e o código:
 ### Limite
 
 - A lista não mostra “cadastro desabilitado”, como no desenho, porque a API não devolve esse estado no resumo.
+
+## WEB-07 — Licença, suspensão e afastamento (#122)
+
+**Estado:** integrado em `develop`. Validado com API **simulada** conforme `members.md`; falta repetir com a API real.
+
+- **Oferta:** só o que a API devolve em `possibleTransitions`, para quem tem `member:status`. Antes do prazo, a API não lista `reativar`; a ficha mostra a data calculada por ela e nenhuma ação.
+- **Alterar situação:** `TransitionForm` cobre licença, afastamento, suspensão e `informar_ativo` do legado. O formulário já descreve o efeito, por isso não há segundo modal.
+- **Reativar:** modal no cabeçalho com situação, elegibilidade, data efetiva e efeito sobre o login. `confirmed` só segue depois do botão do modal.
+- **Datas:** a data efetiva vai de `earliestOn` a hoje. Só a licença aceita previsão futura. A data de retorno mostrada antes do registro repete o cálculo de seis meses da API; quem decide é ela.
+- **Conflito:** o digitado permanece, e **Conferir a situação atual** relê a ficha e as mudanças possíveis.
+- **Histórico:** seção própria na aba Religião, com data efetiva e registro separados. O motivo da licença só chega ao navegador com `member:status`.
+- **`ConfirmDialog`:** reabrir logo após cancelar podia fechar o modal, por causa do evento `close` atrasado. Corrigido.
+
+### Para a WEB-08
+
+- `commandTransition` recusa `desligar` e `novo_ingresso`. Acrescentar as ações, seus campos e os textos; `transitions`, `returnEligibility` e `detail()` do histórico já as preveem.
+- Enquanto isso, quem está em licença só vê **Reativar**, sem **Alterar situação**.
+
+### Diferença em relação ao desenho
+
+- O desenho junta situação e períodos em uma tabela com “Ingresso na casa”. A tela mantém **Períodos na Casa** à parte, porque o ingresso não é uma transição na API e não tem data de registro.
 
 ## WEB-06 — Prazo de retorno (#121)
 

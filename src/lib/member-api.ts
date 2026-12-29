@@ -4,7 +4,7 @@ import { apiFetch, getLines, readError } from "@/lib/api";
 import { memberAllowed, type MemberPermission } from "@/lib/member-access";
 import {
   MEMBERS_PAGE_SIZE, type Member, type MemberCatalog, type MemberContact, type MemberFilters, type MemberFunction, type MemberOption,
-  type MemberSummary,
+  type MemberSummary, type MemberTransition,
 } from "@/lib/members";
 import { getSession, sessionRecoveryPath } from "@/lib/session";
 
@@ -93,6 +93,13 @@ export function mutateMember({ path, ...command }: Command) {
   });
 }
 
+/** Recusas que não vêm de edição simultânea: comparar versões não resolveria. */
+const REFUSALS: Record<string, string> = {
+  LAST_ADMIN_PROTECTED: "Esta mudança deixaria a Casa sem administrador com acesso, por isso nada foi feito. Habilite outro administrador e tente de novo.",
+  member_transition_not_allowed: "A situação atual não permite esta mudança, e nada foi feito. Ela pode ter mudado desde que você abriu a tela.",
+  member_return_not_eligible: "O prazo de retorno ainda não terminou, e nada foi feito. Confira a data na ficha.",
+};
+
 type Command = {
   path: string;
   method: "POST" | "PUT" | "PATCH" | "DELETE";
@@ -138,9 +145,7 @@ async function mutate<T extends object>(
         case 401: return expired();
         case 403: return fail("denied", DENIED);
         case 404: return fail("missing", "Este cadastro não foi encontrado. Volte à lista para conferir.");
-        case 409: return fail("conflict", code === "LAST_ADMIN_PROTECTED"
-          ? "Esta mudança deixaria a Casa sem administrador com acesso, por isso nada foi feito. Habilite outro administrador e tente de novo."
-          : "Outra pessoa alterou esta ficha enquanto você editava. Nada foi salvo, e o que você digitou continua aqui.", { code });
+        case 409: return fail("conflict", REFUSALS[code ?? ""] ?? "Outra pessoa alterou esta ficha enquanto você editava. Nada foi salvo, e o que você digitou continua aqui.", { code });
         case 429: return fail("refused", await retryMessage(response));
       }
       if (code === "audit_write_failed") return fail("refused", "Não foi possível registrar a alteração na auditoria, por isso nada foi salvo. Tente de novo.");
@@ -171,7 +176,7 @@ function parseContact(value: unknown): MemberContact | null {
 /** Só os campos usados pela ficha seguem para o navegador; resposta fora do contrato vira falha. */
 function parseMember(body: unknown, allowed: Allowed): Member {
   const data = body as Member;
-  if (!isId(data?.id) || !isId(data.revision) || ![data.periods, data.functions, data.coroa, data.ajunto].every(Array.isArray)) throw new Error("Contrato da ficha inválido.");
+  if (!isId(data?.id) || !isId(data.revision) || ![data.periods, data.transitions, data.possibleTransitions, data.functions, data.coroa, data.ajunto].every(Array.isArray)) throw new Error("Contrato da ficha inválido.");
   const guardian = parseContact(data.guardian);
   return {
     id: data.id,
@@ -192,6 +197,18 @@ function parseMember(body: unknown, allowed: Allowed): Member {
     age: typeof data.age === "number" ? data.age : null,
     status: optional(data.status),
     periods: data.periods.map(({ id, startedOn, endedOn }) => ({ id, startedOn: optional(startedOn), endedOn: optional(endedOn) })),
+    // `registeredBy` chega como objeto; a ficha só mostra o nome.
+    transitions: (data.transitions as unknown as (Omit<MemberTransition, "registeredBy"> & { registeredBy: { name: string | null } | null })[])
+      .map(({ id, periodId, action, status, effectiveOn, leaveCategory, expectedReturnOn, firstGiraOn, acceptedOn, registeredAt, registeredBy }) => ({
+        id, periodId, action, status, effectiveOn, registeredAt, registeredBy: optional(registeredBy?.name),
+        expectedReturnOn: optional(expectedReturnOn), firstGiraOn: optional(firstGiraOn), acceptedOn: optional(acceptedOn),
+        ...(allowed("member:status") && { leaveCategory: optional(leaveCategory) }),
+      })),
+    possibleTransitions: allowed("member:status")
+      ? data.possibleTransitions.map(({ action, earliestOn }) => ({ action, earliestOn: optional(earliestOn) })) : [],
+    returnEligibility: data.returnEligibility && {
+      eligibleOn: optional(data.returnEligibility.eligibleOn), eligible: data.returnEligibility.eligible === true,
+    },
     hierarchy: data.hierarchy && option(data.hierarchy),
     functions: data.functions.map(parseFunction),
     coroa: data.coroa.map(option),

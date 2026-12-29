@@ -3,7 +3,7 @@
 import { getMember, getMemberCatalog, isId, listMembers, mutateMember, orRecover, type MutationResult } from "@/lib/member-api";
 import type { MemberPermission } from "@/lib/member-access";
 import {
-  ACCESS_ACTIONS, changedPayload, civilToday, createPayload, DRAFT_FIELDS, readGuides, readIds, writeGuides, writeIds, type AccessAction, type Draft, type DraftField, type MemberFilters,
+  ACCESS_ACTIONS, FORM_TRANSITIONS, changedPayload, civilToday, createPayload, DRAFT_FIELDS, readGuides, readIds, writeGuides, writeIds, type AccessAction, type Draft, type DraftField, type MemberFilters, type TransitionCommand,
 } from "@/lib/members";
 
 const LISTS: DraftField[] = ["functionIds", "coroaLineIds", "ajuntoLineIds"];
@@ -48,6 +48,20 @@ export async function commandAccess(id: number, revision: number, action: Access
   if (!isId(id) || !isId(revision) || !ACCESS_ACTIONS.includes(action)) return { ok: false, kind: "missing", message: "Ação inválida." };
   return mutateMember({
     path: `/${id}/access`, method: "POST", permissions: ["member:access"], idempotencyKey: String(idempotencyKey), body: { revision, action },
+  });
+}
+
+/** Muda a situação. Só os campos da ação escolhida seguem, e o retorno leva a confirmação feita no modal. */
+export async function commandTransition(id: number, revision: number, command: TransitionCommand, idempotencyKey: string): Promise<MutationResult> {
+  const { action, effectiveOn, leaveCategory, expectedReturnOn } = command;
+  if (!isId(id) || !isId(revision) || ![...FORM_TRANSITIONS, "reativar"].includes(action)) return { ok: false, kind: "missing", message: "Ação inválida." };
+  return mutateMember({
+    path: `/${id}/transitions`, method: "POST", permissions: ["member:status"], idempotencyKey: String(idempotencyKey),
+    body: {
+      revision, action, effectiveOn,
+      ...(action === "licenciar" && { leaveCategory, ...(expectedReturnOn && { expectedReturnOn }) }),
+      ...(action === "reativar" && { confirmed: true }),
+    },
   });
 }
 

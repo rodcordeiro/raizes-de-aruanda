@@ -124,6 +124,29 @@ test('acesso: cada restrição aparece à parte, e as ações exigem member:acce
   assert.doesNotMatch((await pageOf(`${HOME}/${person}`)).text, /Bloquear login/, 'sem credenciais não há login a bloquear');
 });
 
+test('situação: ações só com member:status, e o histórico oculta o motivo da licença de quem não pode ver', async () => {
+  const event = { id: 1, periodId: 5, action: 'licenciar', status: 'licenciado', effectiveOn: '2026-12-01', leaveCategory: 'saude', expectedReturnOn: '2027-03-01',
+    firstGiraOn: null, acceptedOn: null, registeredAt: '2026-12-02T22:32:00.000Z', registeredBy: { id: 1, name: 'Pessoa Sintética' } };
+  const { id } = store.add({ status: 'licenciado', periods: [{ id: 5, startedOn: '2015-05-04', endedOn: null }], transitions: [event], possibleTransitions: [{ action: 'reativar', earliestOn: '2026-12-01' }] });
+  const { id: active } = store.add();
+  const { id: waiting } = store.add({ status: 'afastado', possibleTransitions: [{ action: 'desligar', earliestOn: null }], returnEligibility: { eligibleOn: '2027-04-02', eligible: false } });
+  const reader = await pageOf(`${HOME}/${id}`);
+  assert.ok(reader.text.includes('1º período Em licença 01/12/2026 02/12/2026, 19:32 por Pessoa Sintética Previsão de retorno: 01/03/2027'), reader.text);
+  assert.ok(!/saude|Tratamento de saúde/.test(reader.html) && !reader.text.includes('Reativar'));
+  assert.match((await pageOf(`${HOME}/${active}/situacao`)).text, /Acesso negado/);
+  const device = app.device(api.open());
+  assert.match(await (await device.action(`${HOME}/${active}`, 'commandTransition', [active, 1, { action: 'afastar', effectiveOn: '2026-12-01' }, 'chave-sintetica'])).text(), /"kind":"denied"/);
+  assert.equal(store.commands.length, 0);
+
+  api.user.permissions = ['member:read', 'member:status'];
+  const manager = (await pageOf(`${HOME}/${id}`)).text;
+  assert.ok(manager.includes('Motivo: Tratamento de saúde') && manager.includes('Reativar') && !manager.includes('Alterar situação'));
+  assert.match((await pageOf(`${HOME}/${active}`)).text, /Alterar situação/);
+  const suspended = (await pageOf(`${HOME}/${waiting}`)).text;
+  assert.ok(suspended.includes('Retorno possível a partir de 02/04/2027.') && !/Reativar|Alterar situação/.test(suspended), 'antes do prazo não há ação');
+  assert.match((await pageOf(`${HOME}/${waiting}/situacao`)).text, /Nenhuma mudança por esta tela é possível/);
+});
+
 test('sem member:guides, a ação direta não envia guias', async () => {
   const { id } = store.add();
   const device = app.device(api.open());
@@ -223,6 +246,12 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     return { ...tab, device, sees, click, type, fill, value, text, ready };
   }
   const search = async (tab, term) => { await tab.type('membros-busca', term); await tab.click('Filtrar'); };
+  /** Clica em um botão do modal aberto, esperando ele abrir e liberar o botão. */
+  const clickInDialog = async (tab, text) => {
+    const target = `[...document.querySelectorAll("dialog[open] button")].find(b => b.textContent.trim() === "${text}" && !b.disabled)`;
+    await tab.until(`!!${target}`);
+    await tab.evaluate(`${target}.click()`);
+  };
   /** Conclui as duas etapas do cadastro novo. */
   const register = async tab => { await tab.click('Continuar'); await tab.click('Cadastrar filho'); };
   const adult = { name: 'Dora Exemplo', birthDate: '1998-07-20', phone: '(11) 90000-0100', 'emergencyContact.name': 'Eva Exemplo', 'emergencyContact.relationship': 'Mãe', 'emergencyContact.whatsapp': '11 90000-0101' };
@@ -631,7 +660,7 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     const route = `POST /api/v1/members/${member}/access`;
     const tab = await open(HOME);
     const visit = async () => { await tab.evaluate(`window.stale = true; location.assign("${HOME}/${member}")`); await tab.until('!window.stale && Object.keys(document.getElementById("aba-cadastro") ?? {}).some(key => key.startsWith("__reactProps"))'); };
-    const inDialog = text => tab.evaluate(`[...document.querySelectorAll("dialog[open] button")].find(b => b.textContent.trim() === "${text}").click()`);
+    const inDialog = text => clickInDialog(tab, text);
     await visit();
     await tab.click('Bloquear login');
     await tab.sees('Bloquear o login de Ana Exemplo?');
@@ -674,6 +703,90 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     await inDialog('Desabilitar cadastro');
     await tab.sees('Esta mudança deixaria a Casa sem administrador com acesso');
     assert.equal(store.members.get(member).access.disabled, false);
+    await tab.close();
+  });
+
+  test('alterar situação: previsão futura só na licença, data efetiva nunca futura, conflito mantém o digitado', async () => {
+    api.user.permissions = ['member:read', 'member:status'];
+    const { id: member } = store.add({ name: 'Ana Exemplo', possibleTransitions: ['licenciar', 'afastar', 'suspender', 'desligar'].map(action => ({ action, earliestOn: '2015-05-04' })) });
+    const tab = await open(`${HOME}/${member}/situacao`);
+    assert.ok(!(await tab.text()).includes('Desligamento'), 'desligar ainda não é oferecido');
+    await tab.type('situacao-action', 'afastar');
+    await tab.type('situacao-effectiveOn', '2026-08-31');
+    await tab.sees('O retorno só será possível a partir de 28/02/2027');
+    await tab.sees('todas as sessões abertas serão encerradas');
+    assert.equal(await tab.evaluate('!!document.getElementById("situacao-expectedReturnOn")'), false);
+    await tab.type('situacao-effectiveOn', civil(0, 1));
+    await tab.click('Registrar afastamento');
+    await tab.sees('A data não pode ser futura.');
+    assert.equal(await tab.evaluate('document.activeElement.id'), 'situacao-effectiveOn');
+    await tab.type('situacao-effectiveOn', '2010-01-01');
+    await tab.click('Registrar afastamento');
+    await tab.sees('Informe uma data a partir de 04/05/2015.');
+
+    await tab.type('situacao-action', 'licenciar');
+    await tab.type('situacao-effectiveOn', civil());
+    await tab.click('Registrar licença');
+    await tab.sees('Escolha o motivo.');
+    await tab.type('situacao-leaveCategory', 'saude');
+    await tab.type('situacao-expectedReturnOn', civil(1));
+    assert.equal(store.commands.length, 0, 'nada inválido chega à API');
+    store.edit(member, { email: 'outra@exemplo.org' });
+    await tab.click('Registrar licença');
+    await tab.sees('A ficha mudou desde que você abriu esta tela, e nada foi feito. O que você digitou continua aqui.');
+    await tab.click('Conferir a situação atual');
+    await tab.sees('A situação atual é Ativo.');
+    assert.equal(await tab.evaluate('document.getElementById("situacao-expectedReturnOn").value'), civil(1));
+    await tab.click('Registrar licença');
+    await tab.sees('Licença registrada.');
+    await tab.sees('Motivo: Tratamento de saúde');
+    assert.deepEqual(store.commands.at(-1), { revision: 2, action: 'licenciar', effectiveOn: civil(), leaveCategory: 'saude', expectedReturnOn: civil(1) });
+    await tab.close();
+  });
+
+  test('afastar: último administrador é recusado e sessões pendentes não parecem falha', async () => {
+    api.user.permissions = ['member:read', 'member:status'];
+    const { id: member } = store.add({ name: 'Bento Exemplo' });
+    store.lastAdmin = member;
+    const tab = await open(`${HOME}/${member}/situacao`);
+    await tab.type('situacao-action', 'suspender');
+    await tab.click('Registrar suspensão');
+    await tab.sees('Esta mudança deixaria a Casa sem administrador com acesso');
+    assert.equal(store.members.get(member).status, 'ativo');
+    api.faults[`POST /api/v1/members/${member}/transitions`] = [503, 'access_pending'];
+    await tab.click('Registrar suspensão');
+    await tab.sees('A restrição foi salva, mas o encerramento das sessões ainda não foi confirmado.');
+    await tab.close();
+  });
+
+  test('reativar: cancelar não envia, confirmar envia uma vez, e recusa mantém a data', async () => {
+    api.user.permissions = ['member:read', 'member:status'];
+    const { id: member } = store.add({ name: 'Ana Exemplo', status: 'suspenso', possibleTransitions: [{ action: 'reativar', earliestOn: '2026-10-02' }],
+      returnEligibility: { eligibleOn: '2026-10-02', eligible: true }, access: { loginEnabled: false, hasCredentials: true, blocked: true, disabled: false } });
+    const route = `POST /api/v1/members/${member}/transitions`;
+    const tab = await open(HOME);
+    await tab.evaluate(`window.stale = true; location.assign("${HOME}/${member}")`);
+    await tab.until('!window.stale && Object.keys(document.getElementById("aba-cadastro") ?? {}).some(key => key.startsWith("__reactProps"))');
+    const inDialog = text => clickInDialog(tab, text);
+    await tab.click('Reativar');
+    await tab.sees('Retorno possível desde 02/10/2026.');
+    await tab.sees('O bloqueio manual, se houver, será removido. O login volta a ficar disponível.');
+    await inDialog('Cancelar');
+    assert.equal(api.count(route), 0);
+    await tab.click('Reativar');
+    await tab.type('reativar-data', '2026-10-01');
+    await inDialog('Reativar filho');
+    await tab.sees('Informe uma data a partir de 02/10/2026.');
+    await tab.type('reativar-data', '2026-10-05');
+    api.faults[route] = [409, 'member_return_not_eligible'];
+    await inDialog('Reativar filho');
+    await tab.sees('O prazo de retorno ainda não terminou, e nada foi feito.');
+    assert.equal(await tab.evaluate('document.getElementById("reativar-data").value'), '2026-10-05');
+    api.faults = {};
+    api.delays[route] = 300;
+    await inDialog('Reativar filho');
+    await tab.sees('Filho reativado.');
+    assert.deepEqual(store.commands, [{ revision: 1, action: 'reativar', effectiveOn: '2026-10-05', confirmed: true }]);
     await tab.close();
   });
 
@@ -751,13 +864,13 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
   test('em 370 px nada ultrapassa a largura da tela e os alvos de toque têm 44 px', async () => {
     const { id: member } = store.add({ name: 'Nome Muito Comprido '.repeat(8), email: `${'a'.repeat(80)}@exemplo.org`, coroaLineIds: [11], guides: [{ name: 'g'.repeat(200), lineId: 21 }] });
     store.audits.set(member, [{ id: '1', operation: 'update', actor: { id: 1, username: 'u'.repeat(60) }, createdAt: '2026-12-28T22:32:00.000Z', changes: [{ field: 'name', before: 'x'.repeat(200), after: 'y' }] }]);
-    api.user.permissions = [...EDITOR, 'member:settings', 'member:guides'];
-    for (const path of [HOME, `${HOME}/prazo`, `${HOME}/${member}`, `${HOME}/${member}?aba=religiao`, `${HOME}/${member}/auditoria`, `${HOME}/${member}/editar`]) {
+    api.user.permissions = [...EDITOR, 'member:settings', 'member:guides', 'member:access', 'member:status'];
+    for (const path of [HOME, `${HOME}/prazo`, `${HOME}/${member}`, `${HOME}/${member}?aba=religiao`, `${HOME}/${member}/auditoria`, `${HOME}/${member}/situacao`, `${HOME}/${member}/editar`]) {
       const record = path.startsWith(`${HOME}/${member}`) && !path.endsWith('/editar');
       const tab = await open(record ? HOME : path);
       await tab.call('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 1, mobile: true });
       if (record) await tab.evaluate(`location.assign("${path}")`);
-      await tab.sees(path.endsWith('/prazo') ? 'Prazo em meses' : 'Nome Muito');
+      await tab.sees(path.endsWith('/prazo') ? 'Prazo em meses' : path.endsWith('/situacao') ? 'Nova situação' : 'Nome Muito');
       assert.equal(await tab.evaluate('document.documentElement.scrollWidth'), 370, path);
       assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll("main .admin-btn, main .admin-tab, main input, main select")]
         .filter(e => e.type !== "checkbox" && e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.outerHTML)`), [], path);

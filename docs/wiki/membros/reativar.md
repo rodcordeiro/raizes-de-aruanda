@@ -1,0 +1,30 @@
+---
+id: membros-reativar
+title: "Como reativar um filho?"
+description: "Traga a pessoa de volta depois de licença, afastamento ou suspensão."
+module: membros
+order: 36
+permissions: ["member:read","member:status"]
+keywords: ["reativar","retorno","voltar","licença","afastamento","suspensão"]
+related: ["membros-situacao","membros-acesso"]
+updatedAt: 2026-12-29
+---
+
+Registre o retorno de quem estava em licença, afastado ou suspenso. Ninguém é reativado sozinho.
+
+Você precisa de permissão para consultar filhos e mudar a situação.
+
+1. Abra a ficha da pessoa e selecione **Reativar**, no topo.
+2. Confira a situação atual, a data em que o retorno ficou possível e o efeito sobre o login.
+3. Informe a **Data efetiva da reativação**.
+4. Selecione **Reativar filho**. **Cancelar** não muda nada.
+
+**Resultado esperado**
+
+A ficha mostra **Filho reativado.** e a situação **Ativo**. Depois de afastamento ou suspensão, o bloqueio manual é retirado e a pessoa precisa entrar de novo. Depois de licença, o acesso não muda.
+
+**Problemas comuns**
+
+- **Reativar não aparece:** o prazo de seis meses ainda não terminou. A aba **Religião** mostra a partir de quando o retorno é possível.
+- **O login continua indisponível:** o cadastro pode estar desabilitado. Confira **Acesso ao sistema**, na aba **Cadastro**.
+- **A pessoa foi desligada:** o retorno exige um novo ingresso, que ainda não está disponível nesta tela.
