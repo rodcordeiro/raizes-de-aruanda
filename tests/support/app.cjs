@@ -89,7 +89,8 @@ function createApi() {
     const { password, ...user } = api.user;
     if (route === 'GET /api/v1/users/me') return [200, user];
     if (route === 'PATCH /api/v1/users/me') {
-      if (body.currentPassword !== password) return fail(400);
+      api.profile = body;
+      if (body.currentPassword !== password) return [400, { statusCode: 400, message: 'Senha atual incorreta.' }];
       if (body.newPassword) {
         api.user.password = body.newPassword;
         api.sessions.clear();

@@ -224,6 +224,16 @@ Nestes pontos, prevalecem o contrato e o código:
 - **Idempotência:** a chave acompanha o conteúdo. Repetir o mesmo envio usa a mesma chave; mudar o valor ou a revisão gera outra.
 - **`putMemberSettings` e `getMemberSettings`** usam o mesmo núcleo de `mutateMember` e `readMembersApi`.
 
+## WEB-02 — Perfil e troca de senha (#118)
+
+**Estado:** integrado em `develop`. Validado com API **simulada** conforme `users.md`; falta repetir com a API real.
+
+- **Perfil:** Usuário e Nome são somente leitura para todos. O nome muda só na edição da ficha, com `member:edit`.
+- **Troca:** `changePassword` envia apenas `currentPassword` e `newPassword`. Campos vazios, só com espaços ou divergentes são recusados antes do envio.
+- **Sucesso:** a API encerra todas as sessões. A web apaga os cookies e abre o login com “Senha trocada. Entre com a senha nova.”
+- **Resultado incerto:** 503 `access_pending`, 500 ou resposta perdida orientam a não repetir a troca e preservam os cookies.
+- **Outras abas:** a troca espera uma renovação em curso, como o login.
+
 ## Verificação e entrega
 
 Testar pela interface com API integrada e dados sintéticos. Cobrir A01–15 e A33–46 com perfis distintos, menor e responsável, catálogo indisponível, cancelamento sem escrita, data de fim de mês, retorno com prazo zero, CSV multipágina e PDF sem guias. Conferir DOM, respostas, histórico e arquivos quanto a valores ocultos. Simular falha do log e conflito durante o modal. Repetir com teclado e viewport móvel.
@@ -287,7 +297,7 @@ Para retirar o aviso, restaurar o arquivo pendente e publicar novamente.
 - **Resposta atrasada:** o servidor desiste da API em 8 s e a aba, em 10 s. A resposta de uma requisição abandonada não grava cookies.
 - **Origem:** o host de `Origin` precisa ser o de `X-Forwarded-Host` ou `Host`, a mesma exigência das Server Actions. O proxy precisa preservar um deles.
 - **Saída:** chama `POST /auth/logout`. Com o access vencido, renova antes para poder encerrar a sessão. Os cookies saem sempre; sem confirmação da API, o login avisa que o encerramento não foi confirmado.
-- **Troca de senha:** 503 `access_pending` orienta a não repetir a troca. A reforma do perfil é da WEB-02.
+- **Troca de senha:** 503 `access_pending` orienta a não repetir a troca. Ver WEB-02.
 
 ### Testes
 

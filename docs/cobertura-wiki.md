@@ -1,6 +1,6 @@
 # Cobertura editorial da Wiki
 
-Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main não apontou divergências. A versão implantada precisa de confirmação antes da publicação. As instruções sobre telas públicas, entrada e saída são consultadas dentro da Wiki autenticada. A ajuda de perfil começa pela alteração do nome e inclui a senha nos relacionados.
+Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main não apontou divergências. A versão implantada precisa de confirmação antes da publicação. As instruções sobre telas públicas, entrada e saída são consultadas dentro da Wiki autenticada. A ajuda de perfil começa pela troca de senha e inclui a correção do nome nos relacionados.
 
 | Entrada | Guia | Permissão |
 | --- | --- | --- |
@@ -19,8 +19,8 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 | /admin/ritmos/[id]/excluir | [Como excluir um ritmo?](wiki/ritmos/excluir.md) | ritmo:delete |
 | Consulta pela Wiki | [Como entrar na administração?](wiki/primeiros-passos/entrar.md) | Geral |
 | Consulta pela Wiki | [Como encerrar a sessão?](wiki/primeiros-passos/sair.md) | Geral |
-| /admin/perfil | [Como alterar meu nome?](wiki/perfil/nome.md) | Geral |
-| Consulta pela Wiki | [Como trocar minha senha?](wiki/perfil/senha.md) | Geral |
+| /admin/perfil | [Como trocar minha senha?](wiki/perfil/senha.md) | Geral |
+| Consulta pela Wiki | [Como corrigir meu nome?](wiki/perfil/nome.md) | Geral |
 | /admin/auditoria | [Como consultar a auditoria?](wiki/auditoria/consultar.md) | audit:read |
 | /admin/xire | [Como organizar o Xirê da Casa?](wiki/xire/editar.md) | linha:update |
 | Consulta pela Wiki | [Como encontrar a letra de um ponto?](wiki/catalogo/consultar.md) | Geral |
@@ -49,7 +49,7 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 
 - Build de produção do Next.js e validação de 24 guias concluídos. A captura do formulário de novo ponto foi gerada com dados fictícios.
 - Chrome com API simulada em loopback. Conferidos acesso direto e pesquisa com permissões preenchidas, vazias, indisponíveis e respostas antigas com e sem lista. A troca de sessão retirou o conteúdo e a imagem do guia restrito. Sessão expirada levou ao login.
-- Busca por música, musica e músicca, consulta sem resultados, painel do módulo sem guia visível, navegação do perfil para troca de senha e imagem do cadastro conferidos.
+- Busca por música, musica e músicca, consulta sem resultados, painel do módulo sem guia visível, navegação entre os guias de perfil e imagem do cadastro conferidos.
 - Em 1280 e 370 px, abertura por teclado, fechamento com Escape, retorno do foco, preservação da letra, validação de campo obrigatório e envio após correção passaram. A gravação foi simulada.
 - API verificada separadamente em Nest/Fastify com JWT real e persistência simulada. A comparação de código com main f7fbd5a e o build remoto da imagem não comprovam a versão em produção.
 

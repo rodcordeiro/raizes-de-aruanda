@@ -175,16 +175,46 @@ test('login recusado explica a causa e preserva os cookies existentes', async ()
   }
 });
 
-test('troca de senha gravada com acesso pendente orienta a não repetir e preserva cookies', async () => {
+const change = (device, values) => device.action('/admin/perfil', 'changePassword', [{ error: '' }, form({
+  currentPassword: 'senha-atual', newPassword: 'nova', newPasswordConfirm: 'nova', ...values,
+})]);
+
+test('troca de senha sem resultado confirmado orienta a não repetir e preserva cookies', async () => {
+  for (const fault of [[503, 'access_pending'], [500], 'lose']) {
+    api.reset();
+    const device = signedIn();
+    const cookies = cookiesOf(device);
+    api.faults[PROFILE] = fault;
+    assert.match(await (await change(device)).text(), /A senha pode já ter sido trocada.*Não repita a troca/);
+    assert.deepEqual(cookiesOf(device), cookies);
+    assert.equal(api.count(PROFILE), 1);
+  }
+});
+
+test('troca de senha recusada explica o motivo e mantém a sessão; os casos locais nem chegam à API', async () => {
   const device = signedIn();
-  const cookies = cookiesOf(device);
-  api.faults[PROFILE] = [503, 'access_pending'];
-  const response = await device.action('/admin/perfil', 'saveProfile', [{ error: '' }, form({
-    name: 'Pessoa Sintética', currentPassword: 'senha-atual', newPassword: 'nova', newPasswordConfirm: 'nova',
-  })]);
-  assert.match(await response.text(), /A senha pode já ter sido trocada.*Não repita a troca/);
-  assert.deepEqual(cookiesOf(device), cookies);
-  assert.equal(api.count(PROFILE), 1);
+  for (const [values, message] of [
+    [{ currentPassword: '' }, /Informe a senha atual/], [{ newPassword: '', newPasswordConfirm: '' }, /Informe a nova senha/],
+    [{ newPassword: '   ', newPasswordConfirm: '   ' }, /apenas espaços/], [{ newPasswordConfirm: 'outra' }, /não coincide/],
+  ]) assert.match(await (await change(device, values)).text(), message);
+  assert.equal(api.count(PROFILE), 0);
+  assert.match(await (await change(device, { currentPassword: 'errada' })).text(), /Senha atual incorreta/);
+  assert.ok(await opens(device));
+});
+
+test('A18 e A28: o perfil só troca a senha, nunca envia nome e exige novo login em todos os aparelhos', async () => {
+  api.user.permissions = [];
+  const device = signedIn(), other = signedIn();
+  const html = await (await device.request('/admin/perfil')).text();
+  assert.match(html, /<input(?=[^>]*id="name")(?=[^>]*readOnly)[^>]*>/i);
+  assert.doesNotMatch(html, /<input[^>]* name="name"/);
+  assert.equal(await redirectOf(await change(device, { name: 'Nome Forjado' })), '/admin/login?aviso=senha');
+  assert.deepEqual(api.profile, { currentPassword: 'senha-atual', newPassword: 'nova' });
+  assert.deepEqual(cookiesOf(device), {});
+  assert.match(await (await device.request('/admin/login?aviso=senha')).text(), /Senha trocada\. Entre com a senha nova\./);
+  assert.ok(!await opens(other), 'as outras sessões também terminam');
+  assert.match(await (await signIn(device)).text(), /Usuário ou senha inválidos/);
+  assert.equal(await redirectOf(await signIn(device, 'nova')), '/admin/pontos');
 });
 
 describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encontrado; informe BROWSER_PATH' }, () => {

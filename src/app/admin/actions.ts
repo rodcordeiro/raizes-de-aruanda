@@ -192,40 +192,40 @@ export async function deleteRythm(formData: FormData) {
   redirect("/admin/ritmos?ok=Ritmo excluído.");
 }
 
-export async function saveProfile(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Troca só a senha. Com sucesso, a API encerra todas as sessões e a pessoa entra de novo. */
+export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const token = await tokenOrLogin();
-  const name = String(formData.get("name") ?? "").trim();
   const currentPassword = String(formData.get("currentPassword") ?? "");
   const newPassword = String(formData.get("newPassword") ?? "");
   const confirm = String(formData.get("newPasswordConfirm") ?? "");
 
-  if (name === "") {
-    return { error: "Informe o nome." };
-  }
   if (currentPassword === "") {
     return { error: "Informe a senha atual." };
   }
-  if ((newPassword !== "" || confirm !== "") && newPassword !== confirm) {
-    return { error: "A confirmação não coincide com a nova senha." };
+  if (newPassword === "") {
+    return { error: "Informe a nova senha." };
   }
-
-  const payload: { name: string; currentPassword: string; newPassword?: string } = { name, currentPassword };
-  if (newPassword !== "") {
-    payload.newPassword = newPassword;
+  if (newPassword.trim() === "") {
+    return { error: "A nova senha não pode ter apenas espaços." };
+  }
+  if (newPassword !== confirm) {
+    return { error: "A confirmação não coincide com a nova senha." };
   }
 
   const response = await apiFetch("/api/v1/users/me", {
     method: "PATCH",
     token,
-    body: JSON.stringify(payload),
-  });
+    body: JSON.stringify({ currentPassword, newPassword }),
+  }).catch(() => null);
 
+  // Sem resposta, com 500 ou com acesso pendente, a senha pode já ser a nova.
+  if (!response || response.status === 500 || (!response.ok && (await readErrorCode(response)) === "access_pending")) {
+    return { error: "A senha pode já ter sido trocada. Não repita a troca. Aguarde alguns minutos, saia e entre com a senha nova; se ela não funcionar, use a anterior." };
+  }
   if (!response.ok) {
-    if (newPassword !== "" && (await readErrorCode(response)) === "access_pending") {
-      return { error: "A senha pode já ter sido trocada, mas seu acesso ainda está sendo atualizado. Não repita a troca. Aguarde alguns minutos e entre com a senha nova; se ela não funcionar, use a anterior." };
-    }
     return { error: await readError(response) };
   }
 
-  redirect("/admin/perfil?ok=Perfil atualizado.");
+  clearTokens(await cookies());
+  redirect("/admin/login?aviso=senha");
 }
