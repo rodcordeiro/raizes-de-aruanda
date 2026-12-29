@@ -17,7 +17,8 @@ string and is empty when the member has no login (`tb_user.username` NULL).
 
 - **Auth:** Bearer (any authenticated user; no permission slug)
 - **Params / body:** none
-- **200:** `User[]`, only rows with `username`. Members without an account are left out
+- **200:** `User[]`, only rows with `username` and `password`. Members without an account, even with a
+  username reserved by an invitation, are left out
   because this route does not require `member:read`; use `/members` for them.
 - **401:** missing/invalid access token
 

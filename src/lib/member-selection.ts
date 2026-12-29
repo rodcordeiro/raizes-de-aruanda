@@ -1,7 +1,7 @@
 import type { MemberFilters } from "@/lib/members";
 
 const KEY = "raizes-members";
-export const NO_FILTERS: MemberFilters = { q: "", status: "", page: 1 };
+export const NO_FILTERS: MemberFilters = { q: "", status: "", hierarchyId: "", page: 1 };
 
 /**
  * A seleção vale só nesta aba e para quem a fez. Fica fora da URL porque a busca pode conter o
@@ -10,7 +10,9 @@ export const NO_FILTERS: MemberFilters = { q: "", status: "", page: 1 };
 export function readSelection(userId: number): MemberFilters {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
-    if (saved?.userId === userId) return { q: String(saved.q), status: String(saved.status), page: Number(saved.page) || 1 };
+    if (saved?.userId === userId) {
+      return { q: String(saved.q), status: String(saved.status), hierarchyId: String(saved.hierarchyId ?? ""), page: Number(saved.page) || 1 };
+    }
   } catch {
     // Armazenamento bloqueado ou inválido: a lista abre sem filtros.
   }

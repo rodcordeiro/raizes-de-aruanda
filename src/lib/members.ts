@@ -8,8 +8,20 @@ export type MemberSummary = {
   name: string;
   socialName: string | null;
   age: number | null;
-  hierarchy: { id: number; name: string } | null;
+  hierarchy: MemberOption | null;
   status: string | null;
+};
+
+export type MemberOption = { id: number; name: string };
+export type MemberFunction = MemberOption & { kind: string };
+export type MemberGuide = { name: string; line: MemberOption };
+
+/** Opções para escolher atribuições. Nulo significa que o catálogo não respondeu, não que esteja vazio. */
+export type MemberCatalog = {
+  hierarchies: MemberOption[] | null;
+  functions: MemberFunction[] | null;
+  orixas: MemberOption[] | null;
+  guideLines: MemberOption[] | null;
 };
 
 export type MemberPeriod = { id: number; startedOn: string | null; endedOn: string | null };
@@ -29,11 +41,17 @@ export type Member = {
   age: number | null;
   status: string | null;
   periods: MemberPeriod[];
+  hierarchy: MemberOption | null;
+  functions: MemberFunction[];
+  coroa: MemberOption[];
+  ajunto: MemberOption[];
+  /** Ausente para quem não tem `member:guides`. */
+  guides?: MemberGuide[];
   access: { loginEnabled: boolean };
   registrationIncomplete: boolean;
 };
 
-export type MemberFilters = { q: string; status: string; page: number };
+export type MemberFilters = { q: string; status: string; hierarchyId: string; page: number };
 
 export const MEMBERS_PATH = "/admin/membros";
 export const MEMBERS_PAGE_SIZE = 25;
@@ -43,8 +61,9 @@ export const MEMBER_TABS = { cadastro: "Cadastro", religiao: "Religião" } as co
 export type MemberTab = keyof typeof MEMBER_TABS;
 export const memberTab = (value: unknown): MemberTab => value === "religiao" ? "religiao" : "cadastro";
 
-/** Situações que a API já aceita. API-10 e API-11 acrescentam as demais. */
-export const MEMBER_STATUS_LABELS: Record<string, string> = { ativo: "Ativo" };
+export const MEMBER_STATUS_LABELS: Record<string, string> = {
+  ativo: "Ativo", licenciado: "Em licença", afastado: "Afastado", suspenso: "Suspenso", desligado: "Desligado",
+};
 
 /** Cadastro anterior ao módulo tem situação nula, que não significa ativo nem inativo. */
 export function statusLabel(status: string | null) {
@@ -93,18 +112,35 @@ const FIELDS = {
   "emergencyContact.relationship": "Parentesco do contato de emergência",
   "emergencyContact.phone": "Telefone de emergência",
   "emergencyContact.whatsapp": "WhatsApp de emergência",
+  coroaLineIds: "Coroa",
+  ajuntoLineIds: "Ajuntó",
+  hierarchyId: "Hierarquia",
   joinedOn: "Data de ingresso",
+  functionIds: "Funções e cargos",
+  guides: "Guias",
 } as const;
 
 export type DraftField = keyof typeof FIELDS;
-/** Valores digitados, sempre texto. As chaves seguem os nomes que a API usa nos erros. */
+/**
+ * Valores digitados, sempre texto: listas usam `readIds` e `readGuides`. As chaves seguem os
+ * nomes que a API usa nos erros.
+ */
 export type Draft = Record<DraftField, string>;
 export type DraftErrors = Partial<Record<DraftField, string>>;
 
 /** Na ordem em que aparecem na tela, para o foco ir ao primeiro erro. */
 export const DRAFT_FIELDS = Object.keys(FIELDS) as DraftField[];
 export const fieldLabel = (field: DraftField) => FIELDS[field];
-export const fieldTab = (field: DraftField): MemberTab => field === "joinedOn" ? "religiao" : "cadastro";
+const RELIGION: DraftField[] = ["coroaLineIds", "ajuntoLineIds", "hierarchyId", "joinedOn", "functionIds", "guides"];
+export const fieldTab = (field: DraftField): MemberTab => RELIGION.includes(field) ? "religiao" : "cadastro";
+
+export const readIds = (value: string) => value === "" ? [] : value.split(",").map(Number);
+export const writeIds = (ids: number[]) => ids.join(",");
+export type GuideDraft = { name: string; lineId: string };
+export const readGuides = (value: string): GuideDraft[] => value === "" ? [] : JSON.parse(value);
+export const writeGuides = (guides: GuideDraft[]) => JSON.stringify(guides);
+/** A ordem das funções não tem significado; ordenar evita diferença falsa. */
+export const writeFunctionIds = (ids: number[]) => writeIds([...ids].sort((a, b) => a - b));
 
 const GUARDIAN = DRAFT_FIELDS.filter(field => field.startsWith("guardian."));
 const EMERGENCY = DRAFT_FIELDS.filter(field => field.startsWith("emergencyContact."));
@@ -123,6 +159,12 @@ export function toDraft(member?: Member): Draft {
     socialName: member?.socialName ?? "",
     birthDate: member?.birthDate ?? "",
     joinedOn: member?.joinedOn ?? "",
+    hierarchyId: String(member?.hierarchy?.id ?? ""),
+    functionIds: writeFunctionIds(member?.functions.map(({ id }) => id) ?? []),
+    coroaLineIds: writeIds(member?.coroa.map(({ id }) => id) ?? []),
+    ajuntoLineIds: writeIds(member?.ajunto.map(({ id }) => id) ?? []),
+    // Vazio, e não lista vazia, quando a pessoa não pode ver: assim o campo nunca é enviado.
+    guides: member?.guides ? writeGuides(member.guides.map(({ name, line }) => ({ name, lineId: String(line.id) }))) : "",
     phone: formatPhone(member?.phone ?? ""),
     whatsapp: formatPhone(member?.whatsapp ?? ""),
     email: member?.email ?? "",
@@ -193,6 +235,10 @@ export function validateDraft(draft: Draft, today: string, base?: Draft, incompl
   if (draft.email.trim() !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
     errors.email = "Confira o e-mail. Exemplo: nome@exemplo.org.";
   }
+  const guides = readGuides(draft.guides).map(({ name, lineId }) => ({ name: name.trim(), lineId }));
+  const incompleteGuide = guides.findIndex(({ name, lineId }) => name === "" || lineId === "");
+  if (incompleteGuide >= 0) errors.guides = `Guia ${incompleteGuide + 1}: informe o nome e a linha, ou remova o guia.`;
+  else if (new Set(guides.map(guide => JSON.stringify(guide))).size < guides.length) errors.guides = "Há dois guias com o mesmo nome e a mesma linha. Remova um deles.";
   for (const field of DRAFT_FIELDS) {
     if (!/(phone|whatsapp)$/.test(field) || (field.startsWith("guardian.") && !guardian)) continue;
     const digits = draft[field].replace(/[\s().-]/g, "");
@@ -220,12 +266,17 @@ function toRegistration(draft: Draft, today: string) {
     emergencyContact: filled(EMERGENCY) ? contact("emergencyContact") : null,
     guardian: needsGuardian(draft, today) && filled(GUARDIAN)
       ? { ...contact("guardian"), verifiedOn: text("guardian.verifiedOn") } : null,
+    hierarchyId: draft.hierarchyId === "" ? null : Number(draft.hierarchyId),
+    functionIds: readIds(draft.functionIds),
+    coroaLineIds: readIds(draft.coroaLineIds),
+    ajuntoLineIds: readIds(draft.ajuntoLineIds),
+    guides: draft.guides === "" ? null : readGuides(draft.guides).map(({ name, lineId }) => ({ name: name.trim(), lineId: Number(lineId) })),
   };
 }
 
 /** Cadastro novo: campos opcionais vazios não são enviados. */
 export function createPayload(draft: Draft, today: string) {
-  return Object.fromEntries(Object.entries(toRegistration(draft, today)).filter(([, value]) => value !== null));
+  return Object.fromEntries(Object.entries(toRegistration(draft, today)).filter(([, value]) => value !== null && !(Array.isArray(value) && !value.length)));
 }
 
 /** Edição: só o que mudou em relação à versão lida, para não desfazer o trabalho de outra pessoa. */
@@ -264,4 +315,35 @@ export function missingLabels(member: Member) {
   if (!member.emergencyContact) missing.push("contato de emergência");
   if (member.age !== null && member.age < 18 && !member.guardian) missing.push("responsável legal");
   return missing;
+}
+
+export type Names = (kind: "hierarchies" | "functions" | "lines", id: number) => string;
+
+/** Nome de cada opção escolhida. As fichas lidas cobrem o que o catálogo não trouxe. */
+export function namesFrom(catalog: MemberCatalog, ...members: (Member | undefined)[]): Names {
+  const known = members.filter(member => member !== undefined);
+  const all = {
+    hierarchies: [...catalog.hierarchies ?? [], ...known.flatMap(({ hierarchy }) => hierarchy ?? [])],
+    functions: [...catalog.functions ?? [], ...known.flatMap(({ functions }) => functions)],
+    lines: [
+      ...catalog.orixas ?? [], ...catalog.guideLines ?? [],
+      ...known.flatMap(({ coroa, ajunto, guides }) => [...coroa, ...ajunto, ...(guides ?? []).map(({ line }) => line)]),
+    ],
+  };
+  return (kind, id) => all[kind].find(item => item.id === id)?.name ?? `opção ${id}`;
+}
+
+/** Valor do rascunho por extenso, para comparar duas versões. */
+export function describeDraft(field: DraftField, value: string, names: Names) {
+  if (field === "hasGuardian") return value ? "sim" : "não";
+  const list = (items: string[]) => items.join(", ") || "vazio";
+  switch (field) {
+    case "hierarchyId": return value ? names("hierarchies", Number(value)) : "vazio";
+    case "functionIds": return list(readIds(value).map(id => names("functions", id)));
+    case "coroaLineIds":
+    case "ajuntoLineIds": return list(readIds(value).map(id => names("lines", id)));
+    case "guides": return list(readGuides(value).map(({ name, lineId }) => `${name || "sem nome"} (${lineId ? names("lines", Number(lineId)) : "sem linha"})`));
+  }
+  if (value === "") return "vazio";
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value) : value;
 }

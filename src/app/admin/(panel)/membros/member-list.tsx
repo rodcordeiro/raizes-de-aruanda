@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { listMeta, pageStatus } from "@/lib/format";
 import type { MemberPage } from "@/lib/member-api";
 import { NO_FILTERS, readSelection, saveSelection } from "@/lib/member-selection";
-import { MEMBERS_PAGE_SIZE, MEMBERS_PATH, MEMBER_STATUS_LABELS, statusLabel, type MemberFilters } from "@/lib/members";
+import { MEMBERS_PAGE_SIZE, MEMBERS_PATH, MEMBER_STATUS_LABELS, statusLabel, type MemberFilters, type MemberOption } from "@/lib/members";
 import { searchMembers } from "./actions";
 
 type View = { state: "loading" } | { state: "failed"; message: string; denied: boolean } | { state: "ready"; page: MemberPage };
 
 /** Consulta pelo servidor e guarda a seleção só nesta aba. */
-export function MemberList({ userId }: { userId: number }) {
+export function MemberList({ userId, hierarchies }: { userId: number; hierarchies: MemberOption[] | null }) {
   const [filters, setFilters] = useState<MemberFilters>(NO_FILTERS);
   const [view, setView] = useState<View>({ state: "loading" });
   const [form, setForm] = useState(NO_FILTERS);
@@ -38,7 +38,7 @@ export function MemberList({ userId }: { userId: number }) {
   // A seleção só existe no navegador, por isso a primeira consulta parte daqui.
   useEffect(() => { void load(readSelection(userId)); }, [userId]);
 
-  const filtered = filters.q !== "" || filters.status !== "";
+  const filtered = filters.q !== "" || filters.status !== "" || filters.hierarchyId !== "";
   const loading = view.state === "loading";
   if (view.state === "failed" && view.denied) return <p className="admin-alert admin-alert--error" role="alert">{view.message}</p>;
 
@@ -60,6 +60,17 @@ export function MemberList({ userId }: { userId: number }) {
             <option value="">Todas</option>
             {Object.entries(MEMBER_STATUS_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
+        </div>
+        <div className="admin-field">
+          <label className="admin-label" htmlFor="membros-hierarquia">Hierarquia</label>
+          <select className="admin-select" id="membros-hierarquia" value={form.hierarchyId}
+            aria-describedby={hierarchies ? undefined : "membros-hierarquia-dica"}
+            onChange={event => setForm({ ...form, hierarchyId: event.target.value })}>
+            <option value="">Todas</option>
+            {hierarchies?.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+            {!hierarchies && form.hierarchyId ? <option value={form.hierarchyId}>Escolhida antes</option> : null}
+          </select>
+          {hierarchies ? null : <p className="admin-hint" id="membros-hierarquia-dica">Não foi possível carregar as opções. Recarregue a página.</p>}
         </div>
         {filtered ? <button className="admin-btn admin-btn--ghost" type="button" onClick={() => load(NO_FILTERS)}>Limpar filtros</button> : null}
         <button className="admin-btn" type="submit">Filtrar</button>

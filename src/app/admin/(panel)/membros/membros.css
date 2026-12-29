@@ -84,6 +84,62 @@
   max-width: 48rem;
 }
 
+/* Atribuições */
+.membros-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.membros-form__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.membros-form__stack:focus {
+  outline: none;
+}
+
+.membros-form__group > .admin-btn,
+.membros-form__stack > .admin-btn {
+  align-self: flex-start;
+}
+
+.membros-form__add {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.membros-form__add .admin-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.membros-chosen,
+.membros-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.membros-chosen li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.375rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.membros-table td p {
+  margin: 0;
+}
+
 .membros-steps {
   display: flex;
   gap: 1.5rem;
