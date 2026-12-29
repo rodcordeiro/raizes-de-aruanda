@@ -26,6 +26,21 @@ export type MemberCatalog = {
 
 export type MemberPeriod = { id: number; startedOn: string | null; endedOn: string | null };
 
+export type MemberTransition = {
+  id: number;
+  periodId: number;
+  action: string;
+  status: string;
+  effectiveOn: string;
+  /** Ausente para quem não tem `member:status`. */
+  leaveCategory?: string | null;
+  expectedReturnOn: string | null;
+  firstGiraOn: string | null;
+  acceptedOn: string | null;
+  registeredAt: string;
+  registeredBy: string | null;
+};
+
 export type Member = {
   id: number;
   revision: number;
@@ -41,6 +56,11 @@ export type Member = {
   age: number | null;
   status: string | null;
   periods: MemberPeriod[];
+  /** Da mais antiga para a mais recente. */
+  transitions: MemberTransition[];
+  /** O que a API permite hoje. Vazio para quem não tem `member:status`. */
+  possibleTransitions: { action: string; earliestOn: string | null }[];
+  returnEligibility: { eligibleOn: string | null; eligible: boolean } | null;
   hierarchy: MemberOption | null;
   functions: MemberFunction[];
   coroa: MemberOption[];
@@ -67,6 +87,32 @@ export const MEMBER_STATUS_LABELS: Record<string, string> = {
 
 /** Situações que impedem o login, como na API. */
 export const statusRestrictsLogin = (status: string | null) => ["afastado", "suspenso", "desligado"].includes(status ?? "");
+
+/** Motivos de licença, sem diagnóstico. */
+export const LEAVE_LABELS: Record<string, string> = { profissional: "Atividade profissional", saude: "Tratamento de saúde" };
+
+/** Mudanças feitas em Alterar situação. `reativar` tem modal próprio; desligamento e novo ingresso são da WEB-08. */
+export const FORM_TRANSITIONS = ["licenciar", "afastar", "suspender", "informar_ativo"] as const;
+export type FormTransition = typeof FORM_TRANSITIONS[number];
+export type TransitionCommand = {
+  action: FormTransition | "reativar"; effectiveOn: string; leaveCategory?: string; expectedReturnOn?: string;
+};
+
+/** Espera de afastamento e suspensão. Só para avisar antes do registro: quem decide é a API. */
+export const SUSPENSION_MONTHS = 6;
+
+/** Soma meses de calendário como a API: 31/08 + 6 = 28/02. */
+export function addMonths(date: string, months: number) {
+  const [year, month, day] = date.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+export function transitionDateError(date: string, today: string, earliestOn?: string | null) {
+  if (!date) return "Informe a data.";
+  if (date > today) return "A data não pode ser futura.";
+  if (date < (earliestOn ?? "1900-01-01")) return `Informe uma data a partir de ${formatDate(earliestOn ?? "1900-01-01")}.`;
+}
 
 export const ACCESS_ACTIONS = ["block", "unblock", "disable", "enable"] as const;
 export type AccessAction = typeof ACCESS_ACTIONS[number];

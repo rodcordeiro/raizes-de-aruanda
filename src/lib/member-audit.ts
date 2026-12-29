@@ -1,5 +1,5 @@
 import { formatWhen } from "@/lib/format";
-import { formatDate, formatPhone, statusLabel } from "@/lib/members";
+import { formatDate, formatPhone, LEAVE_LABELS, statusLabel } from "@/lib/members";
 
 const OPERATIONS: Record<string, string> = {
   create: "Cadastro criado", update: "Ficha alterada", transition: "Situação alterada",
@@ -20,7 +20,6 @@ const FIELDS: Record<string, string> = {
 const RESTRICTED: Record<string, string> = {
   guides: "Lista de guias alterada", leaveCategory: "Motivo da licença registrado", username: "Nome de usuário alterado",
 };
-const LEAVE: Record<string, string> = { profissional: "Atividade profissional", saude: "Tratamento de saúde" };
 
 /** Formata pelo tipo do campo. O que não é reconhecido não aparece, para não expor um dado novo sem querer. */
 function show(field: string, value: unknown): string {
@@ -39,7 +38,7 @@ function show(field: string, value: unknown): string {
   }
   const text = String(value);
   if (field === "status") return statusLabel(text);
-  if (field === "leaveCategory") return LEAVE[text] ?? text;
+  if (field === "leaveCategory") return LEAVE_LABELS[text] ?? text;
   if (field === "phone" || field === "whatsapp") return formatPhone(text);
   if (field === "invitationExpiresAt") return formatWhen(text);
   return /^\d{4}-\d{2}-\d{2}$/.test(text) ? formatDate(text) : text;

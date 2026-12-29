@@ -6,7 +6,7 @@ module: membros
 order: 29
 permissions: ["member:read"]
 keywords: ["filhos","filho da casa","buscar","apelido","nome social","ficha","situação","responsável","hierarquia","orixá","guias"]
-related: ["membros-cadastrar","membros-editar","membros-alteracoes","membros-acesso"]
+related: ["membros-cadastrar","membros-editar","membros-alteracoes","membros-acesso","membros-situacao"]
 updatedAt: 2026-12-29
 ---
 
@@ -18,7 +18,7 @@ Você precisa de permissão para consultar filhos.
 2. Em **Buscar por nome ou apelido**, digite uma parte do nome. Se quiser, escolha a **Situação** e a **Hierarquia**.
 3. Selecione **Filtrar**. Use **Próxima** e **Anterior** para ver outras páginas.
 4. Selecione **Abrir ficha** na linha da pessoa.
-5. Use as abas: **Cadastro** traz dados pessoais, contatos, responsável e o que permite ou impede o login; **Religião** traz coroa, ajuntó, hierarquia, funções, cargos, ingresso, situação e períodos. Os **Guias** só aparecem para quem tem permissão de consultá-los.
+5. Use as abas: **Cadastro** traz dados pessoais, contatos, responsável e o que permite ou impede o login; **Religião** traz coroa, ajuntó, hierarquia, funções, cargos, ingresso, situação, períodos e o histórico das mudanças. Os **Guias** só aparecem para quem tem permissão de consultá-los.
 6. Para voltar, use **Voltar à lista**. A busca e a página continuam como estavam.
 
 **Resultado esperado**

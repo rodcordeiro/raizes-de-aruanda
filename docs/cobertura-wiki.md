@@ -35,6 +35,8 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 | /admin/membros e /admin/membros/[id] | [Como encontrar um filho e abrir a ficha?](wiki/membros/consultar.md) | member:read |
 | /admin/membros/novo | [Como cadastrar um filho da Casa?](wiki/membros/cadastrar.md) | member:read e member:edit |
 | /admin/membros/prazo | [Como mudar o prazo de retorno?](wiki/membros/prazo.md) | member:read e member:settings |
+| /admin/membros/[id]/situacao | [Como registrar licença, afastamento ou suspensão?](wiki/membros/situacao.md) | member:read e member:status |
+| Reativar em /admin/membros/[id] | [Como reativar um filho?](wiki/membros/reativar.md) | member:read e member:status |
 | Acesso ao sistema em /admin/membros/[id] | [Como bloquear ou liberar o login de um filho?](wiki/membros/acesso.md) | member:read e member:access |
 | /admin/membros/[id]/auditoria | [Como ver quem alterou a ficha de um filho?](wiki/membros/alteracoes.md) | member:read e member:edit |
 | /admin/membros/[id]/editar | [Como corrigir ou completar a ficha de um filho?](wiki/membros/editar.md) | member:read e member:edit |

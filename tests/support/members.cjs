@@ -9,6 +9,12 @@ const OPTIONS = {
 };
 const LINES = [[11, 'Oxum', 'Orixá'], [12, 'Ogun', 'Orixá'], [13, 'Oxalá', 'Orixá'], [21, 'Caboclos', 'Guia'], [22, 'Preto-velho', 'Guia']]
   .map(([id, nome, categoria]) => ({ id, nome, saudacao: null, ordem_xire: null, categoria: { id: categoria === 'Guia' ? 2 : 1, nome: categoria } }));
+const possible = (...actions) => actions.map(action => ({ action, earliestOn: null }));
+const FROM = {
+  ativo: possible('licenciar', 'afastar', 'suspender', 'desligar'), licenciado: possible('reativar', 'desligar'),
+  afastado: possible('desligar'), suspenso: possible('desligar'), null: possible('informar_ativo'),
+};
+const TO = { licenciar: 'licenciado', afastar: 'afastado', suspender: 'suspenso', reativar: 'ativo', informar_ativo: 'ativo' };
 const pick = (items, id) => { const { id: found, name, nome, kind } = items.find(item => item.id === id); return { id: found, name: name ?? nome, ...(kind && { kind }) }; };
 /** Troca os IDs enviados pelos nomes, como a API devolve. */
 function assign({ hierarchyId, functionIds, coroaLineIds, ajuntoLineIds, guides, ...rest } = {}) {
@@ -41,6 +47,15 @@ function mockMembers(api) {
       if (store.lastAdmin === member.id && ['block', 'disable'].includes(action)) return [409, { code: 'LAST_ADMIN_PROTECTED', message: 'fixture' }];
       access[/block/.test(action) ? 'blocked' : 'disabled'] = ['block', 'disable'].includes(action);
     });
+    api.routes[`POST ${path}/transitions`] = command(member, (_, { revision, confirmed, ...event }) => {
+      if (store.lastAdmin === member.id && ['afastar', 'suspender'].includes(event.action)) return [409, { code: 'LAST_ADMIN_PROTECTED', message: 'fixture' }];
+      if (!member.possibleTransitions.some(({ action }) => action === event.action)) return fail(409, 'member_transition_not_allowed');
+      if (event.action === 'reativar' && !confirmed) return fail(400);
+      member.status = TO[event.action];
+      member.possibleTransitions = FROM[member.status];
+      member.transitions.push({ id: member.transitions.length + 1, periodId: member.id, status: member.status, leaveCategory: null, expectedReturnOn: null,
+        firstGiraOn: null, acceptedOn: null, registeredAt: '2026-12-28T22:32:00.000Z', registeredBy: { id: 1, name: 'Pessoa Sintética' }, ...event });
+    });
     api.routes[`PATCH ${path}`] = ({ body: { revision, ...changes } }) => {
       store.sent.push(structuredClone({ revision, ...changes }));
       if (revision !== member.revision) return fail(409, 'member_revision_conflict');
@@ -53,7 +68,7 @@ function mockMembers(api) {
     const member = {
       id, revision: 1, name: `Pessoa ${id}`, socialName: null, birthDate: '1990-03-12', phone: '11900000001', whatsapp: null,
       email: null, joinedOn: null, emergencyContact: { name: 'Bia Exemplo', relationship: 'Irmã', phone: '11900000002', whatsapp: null },
-      guardian: null, age: 36, status: 'ativo', periods: [{ id, startedOn: null, endedOn: null }], access: { loginEnabled: false, hasCredentials: false, blocked: false, disabled: false },
+      guardian: null, age: 36, status: 'ativo', periods: [{ id, startedOn: null, endedOn: null }], transitions: [], possibleTransitions: FROM.ativo, returnEligibility: null, access: { loginEnabled: false, hasCredentials: false, blocked: false, disabled: false },
       hierarchy: null, functions: [], coroa: [], ajunto: [], guides: [], registrationIncomplete: false, ...assign(values),
     };
     store.members.set(id, member);

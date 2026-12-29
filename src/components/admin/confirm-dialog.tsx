@@ -26,7 +26,8 @@ export function ConfirmDialog({ open, title, children, confirmLabel, pending = f
   return (
     <dialog ref={dialog} className="admin-dialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`}
       onCancel={event => { if (pending) event.preventDefault(); }}
-      onClose={() => { if (open) onClose(); }}>
+      // O evento chega depois: se o modal já reabriu, ele se refere à vez anterior.
+      onClose={() => { if (open && !dialog.current?.open) onClose(); }}>
       <div className="admin-dialog__body">
         <h2 className="admin-dialog__title" id={`${id}-title`}>{title}</h2>
         <div className="admin-dialog__text" id={`${id}-text`}>{children}</div>

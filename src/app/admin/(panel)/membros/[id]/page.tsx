@@ -2,12 +2,14 @@ import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts } from "@/components/admin/list";
 import { memberAllowed } from "@/lib/member-access";
 import { getMember, memberSession, orRecover } from "@/lib/member-api";
-import { formatAge, memberTab, MEMBERS_PATH, missingLabels, statusLabel } from "@/lib/members";
+import { civilToday, FORM_TRANSITIONS, formatAge, memberTab, MEMBERS_PATH, missingLabels, statusLabel } from "@/lib/members";
 import { DENIED, MemberFailure } from "../failure";
 import { memberId } from "./member-id";
+import { Reactivate } from "./reactivate";
 import { RecordTabs } from "./record-tabs";
 import { AccessSection } from "./sections/access";
 import { GuidesSection } from "./sections/guides";
+import { HistorySection } from "./sections/history";
 import { PeriodsSection } from "./sections/periods";
 import { RegistrationSection } from "./sections/registration";
 import { ReligionSection } from "./sections/religion";
@@ -20,6 +22,8 @@ const SAVED: Record<string, string> = {
   criado: "Filho cadastrado.", salvo: "Ficha salva.",
   block: "Login bloqueado. As sessões foram encerradas.", unblock: "Bloqueio manual retirado.",
   disable: "Cadastro desabilitado. As sessões foram encerradas.", enable: "Cadastro reabilitado.",
+  licenciar: "Licença registrada.", afastar: "Afastamento registrado. As sessões foram encerradas.",
+  suspender: "Suspensão registrada. As sessões foram encerradas.", informar_ativo: "Situação informada.", reativar: "Filho reativado.",
 };
 
 /** Cada seção é um componente próprio em `sections/`, com suas permissões e ações, dentro da sua aba. */
@@ -36,6 +40,8 @@ export default async function FichaPage({ params, searchParams }: {
   const member = result.data;
   const { ok, aviso, aba } = await searchParams;
   const missing = missingLabels(member);
+  const back = member.possibleTransitions.find(({ action }) => action === "reativar");
+  const changes = member.possibleTransitions.some(({ action }) => (FORM_TRANSITIONS as readonly string[]).includes(action));
   return (
     <div className="membros">
       <a className="admin-btn admin-btn--ghost membros-back" href={MEMBERS_PATH}>Voltar à lista</a>
@@ -47,10 +53,12 @@ export default async function FichaPage({ params, searchParams }: {
           </p>
         </div>
         <div className="admin-actions">
-          {memberAllowed(session, "member:edit") ? <>
-            <a className="admin-btn admin-btn--ghost" href={`${MEMBERS_PATH}/${id}/auditoria`}>Ver alterações</a>
-            <a className="admin-btn" href={`${MEMBERS_PATH}/${id}/editar`}>Editar ficha</a>
-          </> : null}
+          {memberAllowed(session, "member:edit") ? <a className="admin-btn admin-btn--ghost" href={`${MEMBERS_PATH}/${id}/auditoria`}>Ver alterações</a> : null}
+          {changes ? <a className="admin-btn admin-btn--ghost" href={`${MEMBERS_PATH}/${id}/situacao`}>Alterar situação</a> : null}
+          {back ? <Reactivate today={civilToday()} earliestOn={back.earliestOn} eligibleOn={member.returnEligibility?.eligibleOn ?? null}
+            since={member.transitions.at(-1)?.effectiveOn ?? null}
+            member={{ id, revision: member.revision, name: member.name, status: member.status, access: member.access }} /> : null}
+          {memberAllowed(session, "member:edit") ? <a className="admin-btn" href={`${MEMBERS_PATH}/${id}/editar`}>Editar ficha</a> : null}
           <WikiHelp module="membros" guideId="membros-consultar" />
         </div>
       </header>
@@ -77,6 +85,7 @@ export default async function FichaPage({ params, searchParams }: {
           {member.guides ? <GuidesSection guides={member.guides} /> : null}
           <StatusSection member={member} />
           <PeriodsSection member={member} />
+          <HistorySection member={member} />
         </>} />
     </div>
   );
