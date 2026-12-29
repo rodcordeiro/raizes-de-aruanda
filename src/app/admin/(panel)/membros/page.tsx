@@ -24,7 +24,7 @@ export default async function MembrosPage() {
           <WikiHelp module="membros" guideId="membros-consultar" />
         </div>
       </header>
-      <MemberList userId={session.user.id} hierarchies={(await getAssignmentOptions()).hierarchies} />
+      <MemberList canExport={memberAllowed(session, "member:export")} userId={session.user.id} hierarchies={(await getAssignmentOptions()).hierarchies} />
     </>
   );
 }

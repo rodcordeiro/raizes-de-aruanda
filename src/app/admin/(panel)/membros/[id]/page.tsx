@@ -3,6 +3,7 @@ import { Alerts } from "@/components/admin/list";
 import { memberAllowed } from "@/lib/member-access";
 import { getAssignmentOptions, getMember, memberSession, orRecover } from "@/lib/member-api";
 import { civilToday, FORM_TRANSITIONS, formatAge, memberTab, MEMBERS_PATH, missingLabels, statusLabel } from "@/lib/members";
+import { ExportButton } from "../export-button";
 import { DENIED, MemberFailure } from "../failure";
 import { memberId } from "./member-id";
 import { ReadmissionForm } from "./readmission-form";
@@ -65,6 +66,7 @@ export default async function FichaPage({ params, searchParams }: {
           {back ? <Reactivate today={civilToday()} earliestOn={back.earliestOn} eligibleOn={member.returnEligibility?.eligibleOn ?? null}
             since={member.transitions.at(-1)?.effectiveOn ?? null}
             member={{ id, revision: member.revision, name: member.name, status: member.status, access: member.access }} /> : null}
+          {memberAllowed(session, "member:export") ? <ExportButton format="pdf" id={id} includesGuides={memberAllowed(session, "member:guides")} /> : null}
           {memberAllowed(session, "member:edit") ? <a className="admin-btn" href={`${MEMBERS_PATH}/${id}/editar`}>Editar ficha</a> : null}
           <WikiHelp module="membros" guideId="membros-consultar" />
         </div>

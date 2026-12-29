@@ -289,6 +289,10 @@ Implementação proposta em branch. Desligamento usa o formulário de situação
 
 Implementação proposta em branch: emissão autorizada na ficha com confirmação de reemissão, link em memória somente durante o modal; página pública sem consulta automática, sem login automático, query removida após leitura, no-store/no-referrer e HTTPS fora do local. A entrega depende do modo Redis e da configuração de logs de proxy/servidor para excluir queries de convite e corpos. Validar essa infraestrutura e casos de resposta perdida com a API real antes do merge.
 
+## WEB-10 — Exportações (#125)
+
+Implementação proposta em branch: POST interno de mesma origem mantém filtros pessoais fora da URL e valida permissões no servidor. A API recebe os filtros sem paginação, audita a entrega e projeta os campos autorizados. O navegador recebe arquivo apenas com status, tipo e nome válidos; falhas exibem aviso sem download. Sem cache compartilhado. Falta validação integrada com API real e arquivos gerados.
+
 ## WEB-02 — Perfil e troca de senha (#118)
 
 **Estado:** integrado em `develop`. Validado com API **simulada** conforme `users.md`; falta repetir com a API real.

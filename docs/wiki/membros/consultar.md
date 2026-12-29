@@ -21,6 +21,8 @@ Você precisa de permissão para consultar filhos.
 5. Use as abas: **Cadastro** traz dados pessoais, contatos, responsável e o que permite ou impede o login; **Religião** traz coroa, ajuntó, hierarquia, funções, cargos, ingresso, situação, períodos e o histórico das mudanças. Os **Guias** só aparecem para quem tem permissão de consultá-los.
 6. Para voltar, use **Voltar à lista**. A busca e a página continuam como estavam.
 
+Com permissão de exportação, use **Exportar CSV** na lista para baixar todas as páginas dos filtros aplicados. Na ficha, **Exportar PDF** baixa a ficha e o histórico autorizados, sem auditoria; guias exigem permissão adicional. Se o limite for excedido, refine os filtros. Se a auditoria não for registrada, nenhum arquivo será entregue: tente novamente.
+
 **Resultado esperado**
 
 A ficha mostra os dados da pessoa em duas abas. Nome, situação, hierarquia e idade ficam sempre no topo. O **Número do cadastro** identifica a pessoa e não muda. O nome de usuário é opcional.
