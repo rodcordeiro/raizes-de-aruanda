@@ -18,7 +18,7 @@ function createApi() {
     calls: [], // { route, token }
     faults: {}, // 'POST /rota': [status, code] | 'drop' (nem processa) | 'lose' (processa e perde a resposta)
     delays: {}, // 'POST /rota': ms entre processar e responder, ou (status) => Promise
-    routes: {}, // rotas extras: 'GET /api/v1/x': ({ user, body, url }) => [status, corpo]
+    routes: {}, // rotas extras: 'GET /api/v1/x': ({ user, body, url, headers }) => [status, corpo]
     user: { id: 1, name: 'Pessoa Sintética', username: 'sintetico', password: 'senha-atual', permissions: ['ponto:read'], permissionsAvailable: true },
     sessions: new Map(),
     expired: new Set(),
@@ -72,7 +72,7 @@ function createApi() {
     api.sessions.delete(sid);
     return fail(401, 'refresh_obsolete');
   };
-  const handle = (route, token, body, url) => {
+  const handle = (route, token, body, url, headers) => {
     if (route === 'GET /api/health') return [200, { version: '0.0.0' }];
     if (/^GET \/api\/v1\/(lines|points|categories)$/.test(route)) return [200, []];
     if (route === 'POST /api/v1/auth/login') {
@@ -97,7 +97,7 @@ function createApi() {
       }
       return [200, user];
     }
-    return api.routes[route]?.({ user, body, url }) ?? fail(404);
+    return api.routes[route]?.({ user, body, url, headers }) ?? fail(404);
   };
 
   api.server = http.createServer(async (req, res) => {
@@ -109,7 +109,7 @@ function createApi() {
     api.calls.push({ route, token });
     const fault = api.faults[route];
     if (fault === 'drop') return res.destroy();
-    const [status, body] = Array.isArray(fault) ? fail(...fault) : handle(route, token, raw && JSON.parse(raw), url);
+    const [status, body] = Array.isArray(fault) ? fail(...fault) : handle(route, token, raw && JSON.parse(raw), url, req.headers);
     if (fault === 'lose') return res.destroy();
     const delay = api.delays[route];
     if (typeof delay === 'function') await delay(status);

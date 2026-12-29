@@ -102,6 +102,68 @@ Usar a seleção e as projeções da [API](../../../api/docs/specs/SPEC-080-API.
 
 Tratar erros de campo na ficha, recusa de acesso sem expor valores, registro ausente com retorno à lista e conflito de versão com releitura antes de salvar. Em limitação de requisições respeitar o prazo de nova tentativa. Em falha transacional não indicar sucesso. Em perda de resposta de escrita conferir estado antes de reenviar. Preservar apenas entradas autorizadas em memória durante correção.
 
+## WEB-03 — Menu, lista e ficha de filhos (#117)
+
+**Estado:** implementado em branch, sem publicação. Validado com API **simulada** conforme o catálogo `members.md`; falta repetir com a API real.
+
+### Telas
+
+| Rota | Permissão | Papel |
+| --- | --- | --- |
+| `/admin/membros` | `member:read` | Busca, situação e páginas de 25 |
+| `/admin/membros/novo` | mais `member:edit` | Cadastro |
+| `/admin/membros/[id]` | `member:read` | Ficha em seções |
+| `/admin/membros/[id]/editar` | mais `member:edit` | Edição |
+
+A permissão é literal: curinga, lista vazia e permissões indisponíveis não liberam nada. Página e ação conferem no servidor.
+
+### Peças para os próximos tickets
+
+| Peça | Uso |
+| --- | --- |
+| `membros/[id]/sections/` | Uma seção por arquivo, com `Section` e `Facts`. `page.tsx` só as compõe: acrescentar um import e uma linha |
+| `memberAllowed(session, ...slugs)` | Exige `member:read` e os slugs informados |
+| `mutateMember({ path, method, body, idempotencyKey?, permissions })` | Toda gravação em `/members`. Nunca repete nem redireciona. `path` é relativo a `/api/v1/members`; `body` leva a `revision` |
+| `MutationFailure.kind` | `conflict` (409, com `code`), `uncertain` (pode ter gravado), `unavailable`, `expired`, `denied`, `missing`, `invalid` (com `fields`) e `refused` |
+| `readMembersApi(path, parse, ...slugs)` e `orRecover` | Leitura com seleção de campos. `orRecover` só em telas sem rascunho |
+| `parseMember` | Descarta o que não está listado. Campo novo da API precisa entrar nele e em `Member` |
+| `reloadMember(id)` | Relê a ficha após 409 ou resultado incerto, sem sair da página |
+| `ConfirmDialog` | Modal com foco contido, Esc antes do envio e retorno ao acionador |
+| `useDiscardGuard(dirty)` | Aviso de alterações não salvas, extraído da Regência |
+| `MEMBER_STATUS_LABELS` | Rótulos e opções do filtro. Acrescentar as situações de API-10 e API-11 |
+| `tests/support/members.cjs` | API de filhos com estado para testes: `add`, `edit` (outra pessoa), `sent` |
+
+### Comportamento
+
+- **Seleção:** busca, situação e página ficam no `sessionStorage`, associadas ao ID de quem buscou. Nunca vão para a URL. Sair da conta as apaga.
+- **Conflito:** o 409 mantém o rascunho. “Comparar com a versão atual” relê a ficha, atualiza os campos não tocados e mostra os que mudaram nos dois lados. Salvar continua sendo uma ação da pessoa. O PATCH leva só o que mudou.
+- **Criação:** a chave nasce com a página e vale por toda a tentativa. Repetir os mesmos dados devolve o mesmo cadastro; dados diferentes após uma criação já gravada geram aviso, nunca outra pessoa.
+- **Sessão vencida ao salvar:** a tela mantém o rascunho e oferece renovar em outra aba.
+- **Legado:** mostra “Situação não informada” e o que falta. Aceita complementação parcial.
+- **`GET /users`** só lista quem tem usuário de login. A busca de roles continua correta e agora explica isso.
+
+### Hipóteses
+
+- No legado, o que já estava preenchido pode ser corrigido, mas não apagado.
+- A ficha mostra quem conferiu o responsável, pois a API o devolve a quem tem `member:read`.
+
+### Diferenças em relação à prévia do Pencil
+
+- Responsável e emergência têm telefone e WhatsApp separados, e o responsável tem a data de conferência, como no contrato.
+- “Copiar dados do responsável” substitui a caixa “Usar a mesma pessoa”: assim, mudar um contato depois não altera o outro sem aviso.
+- Situação e períodos são seções separadas, sem “Registrado em” e “Detalhe”, que a API não devolve. A seção de acesso só informa se há login.
+- O filtro de hierarquia, os cargos, os guias e as demais ações da prévia pertencem a outros tickets.
+
+### Limites
+
+- A API ainda não informa o motivo de não haver login nem o nome de usuário. Distinguir falta de credenciais, bloqueio, desabilitação e vínculo depende da WEB-05 e da API correspondente.
+- A busca segue no endereço da chamada interna da web para a API, como define o contrato. Os logs de acesso da API e de proxies internos não devem registrar a query.
+- O limite geral da API, 10 requisições em 30 segundos, pode ser atingido ao navegar rápido. A tela informa a espera.
+
+### Testes
+
+`node --test tests/membros.test.cjs`, com o Next real, a API simulada e Edge ou Chrome instalado.
+
 ## Verificação e entrega
 
 Testar pela interface com API integrada e dados sintéticos. Cobrir A01–15 e A33–46 com perfis distintos, menor e responsável, catálogo indisponível, cancelamento sem escrita, data de fim de mês, retorno com prazo zero, CSV multipágina e PDF sem guias. Conferir DOM, respostas, histórico e arquivos quanto a valores ocultos. Simular falha do log e conflito durante o modal. Repetir com teclado e viewport móvel.
