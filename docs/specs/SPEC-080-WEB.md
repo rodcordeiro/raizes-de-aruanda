@@ -1,8 +1,8 @@
 # SPEC-080-WEB — Gestão de filhos no painel administrativo
 
-[Regras, histórias e aceite](../../../docs/specs/SPEC-080.md) · [Contrato da API](../../../api/docs/specs/SPEC-080-API.md) · [SPEC-079-WEB](SPEC-079-WEB.md) · [ADR de RBAC](../adr/0001-rbac-integrity.md) · [ADR de sessões](../../../api/docs/adr/0001-cadastro-unificado-sessoes-redis.md) · [Design system](../../../docs/design-system/Guidelines.md)
+[Regras, histórias e aceite](../../../docs/specs/004.SPEC-080.md) · [Contrato da API](../../../api/docs/specs/SPEC-080-API.md) · [SPEC-079-WEB](SPEC-079-WEB.md) · [ADR de RBAC](../adr/0001-rbac-integrity.md) · [ADR de sessões](../../../api/docs/adr/0001-cadastro-unificado-sessoes-redis.md) · [Design system](../../../docs/design-system/Guidelines.md)
 
-**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). WEB-01 (#116) implementado em branch, sem publicação; ver [Sessão e coordenação entre abas](#web-01--sessão-e-coordenação-entre-abas-116). Implementação e validação integrada pendentes.
+**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). WEB-01 (#116) e WEB-03 (#117) integrados em `develop`, validados só com API simulada. [Layout em abas e etapas](#layout-aprovado--abas-e-etapas-web-12) aprovado em 29/12/2026 e pendente na WEB-12. Demais implementações e validação integrada pendentes.
 
 ## Grilling SPEC-080 — rodada 1 aprovada (2026-12-17)
 
@@ -72,13 +72,57 @@ Propor entrada **Filhos** em /admin/membros. Usar componentes, tokens, formulár
 | Superfície | Comportamento esperado |
 | --- | --- |
 | Lista | Buscar por nome ou apelido, combinar situação e hierarquia, limpar filtros, paginar e preservar a seleção ao voltar. Reiniciar na primeira página ao filtrar. Diferenciar carga inicial, lista vazia, nenhum resultado e falha recuperável. Evitar colocar busca pessoal em URLs compartilháveis. |
-| Nova ficha | Abrir sem conta, com situação inicial ativa. Solicitar nome completo, nascimento, telefone ou WhatsApp e emergência com nome, parentesco e contato. Aceitar um número por canal, inclusive iguais, e um e-mail opcional. Mostrar idade derivada e exigir responsável de menor com os mesmos campos da emergência. Permitir usar a mesma pessoa nos dois papéis. |
-| Edição | Apelido/nome social e ingresso opcionais. Seleções múltiplas independentes de coroa e ajuntó em linhas de Orixá. Hierarquia única opcional e funções múltiplas já cadastradas. Em falha do catálogo preservar os vínculos atuais, explicar a indisponibilidade e permitir recarregar. |
+| Nova ficha | Dividir em duas etapas, Cadastro e Religião. Abrir sem conta, com situação inicial ativa. Solicitar nome completo, nascimento, telefone ou WhatsApp e emergência com nome, parentesco e contato. Aceitar um número por canal, inclusive iguais, e um e-mail opcional. Mostrar idade derivada e exigir responsável de menor com os mesmos campos da emergência. Permitir usar a mesma pessoa nos dois papéis. |
+| Edição | Usar as mesmas abas da ficha e um único salvamento. Apelido/nome social e ingresso opcionais. Seleções múltiplas independentes de coroa e ajuntó em linhas de Orixá. Hierarquia única opcional e funções múltiplas já cadastradas. Em falha do catálogo preservar os vínculos atuais, explicar a indisponibilidade e permitir recarregar. |
 | Guias | Para quem pode visualizar, exibir nome e linha de cada guia. Adicionar, editar e remover somente com edição cumulativa. Sem visualização, omitir controles, valores e campo do envio, inclusive em dados serializados ao navegador. |
-| Detalhe | Separar ficha, períodos, situação e acesso. Distinguir ausência de credenciais, bloqueio manual, cadastro desabilitado e restrição pelo vínculo. Permitir consulta histórica de desabilitados. Não oferecer exclusão. |
+| Detalhe | Usar as abas Cadastro e Religião, conforme o [layout aprovado](#layout-aprovado--abas-e-etapas-web-12). Separar ficha, períodos, situação e acesso. Distinguir ausência de credenciais, bloqueio manual, cadastro desabilitado e restrição pelo vínculo. Permitir consulta histórica de desabilitados. Não oferecer exclusão. |
 | Auditoria | Exibir para editores o autor, instante, operação e diferenças permitidas, inclusive criação sem valor anterior. Sem acesso aos guias mostrar apenas “lista de guias alterada”. Aplicar também na auditoria geral. |
 
 Usar validação próxima ao campo e resumo de erros com foco no primeiro campo inválido. Identificar obrigatoriedade por texto e estado por rótulo além da cor. Suportar teclado, leitor de tela, zoom e largura móvel. Em modais, anunciar título e consequência, conter foco, oferecer cancelamento por teclado antes do envio e devolver foco ao acionador. Impedir duplo envio e anunciar progresso e resultado.
+
+## Layout aprovado — abas e etapas (WEB-12)
+
+**Estado:** layout aprovado pelo mantenedor em 29/12/2026, ainda não implementado. As telas estão na página `Admin · atual` do [Pencil](../design/design.pen), nos quadros `Filhos / …`. O código atual usa seções corridas e formulário único.
+
+O layout organiza a apresentação. Não muda permissões, contratos nem regras das rodadas 1–3.
+
+### Onde fica cada informação
+
+| Lugar | Conteúdo |
+| --- | --- |
+| Cabeçalho, comum às duas abas | Nome, situação, hierarquia e idade. Exportar PDF, Ver alterações, Alterar situação ou Reativar, Editar ficha e Ajuda, cada ação conforme a permissão |
+| Aba **Cadastro** | Dados pessoais, contatos, contato de emergência, responsável legal e acesso |
+| Aba **Religião** | Coroa, ajuntó, hierarquia, funções ritualísticas, cargos administrativos, data de ingresso, guias, situação e períodos |
+
+As ações de acesso (bloqueio, desabilitação e convite) ficam no bloco Acesso, na aba Cadastro. Avisos sobre a ficha inteira, como cadastro incompleto e prazo de retorno, ficam acima das abas.
+
+### Comportamento
+
+- **Ficha:** abre em Cadastro. Sem `member:guides`, a aba Religião aparece sem o bloco Guias, e os dados não chegam ao navegador.
+- **Edição:** usa as mesmas abas, com um só rascunho. Trocar de aba não perde o que foi digitado, e **Salvar ficha** grava as duas. A situação não é editada aqui.
+- **Erros:** o resumo diz em qual aba está cada campo, e o rótulo mostra a quantidade, como “Cadastro · 2 erros”. Ao salvar, a tela abre a aba do primeiro campo inválido e põe o foco nele.
+- **Conflito:** a comparação com a versão atual cobre as duas abas e fica acima delas.
+- **Cadastro novo:** tem duas etapas, Cadastro e Religião. **Continuar** e **Voltar** mantêm o que foi digitado. A etapa 2 é toda opcional, e nada é gravado antes de **Cadastrar filho**, que faz um único envio com a mesma chave de idempotência.
+- **Celular:** as duas abas ficam lado a lado, abaixo das ações.
+- **Acessibilidade:** abas com `tablist`, `tab` e `tabpanel`, setas do teclado e foco visível. A seleção não depende só da cor. A etapa atual é anunciada por texto.
+
+### Divisão entre os tickets
+
+| Ticket | O que entrega neste layout |
+| --- | --- |
+| WEB-12 | Abas, etapas e distribuição do que já existe: ingresso, situação e períodos passam para Religião |
+| WEB-04 | Coroa, ajuntó, hierarquia, funções, cargos e guias na aba e na etapa Religião; hierarquia no cabeçalho; Ver alterações |
+| WEB-05 | Bloco Acesso completo, na aba Cadastro |
+| WEB-06 | Prazo de retorno, aberto pela lista |
+| WEB-07 e WEB-08 | Alterar situação e Reativar no cabeçalho; histórico na aba Religião |
+| WEB-09 | Emitir convite no bloco Acesso |
+| WEB-10 | Exportar PDF no cabeçalho e Exportar CSV na lista |
+
+### Hipóteses
+
+- **Continuar** valida a etapa 1 antes de abrir a etapa 2.
+- A aba escolhida fica na URL da ficha, para manter o lugar ao recarregar. Ela não contém dado pessoal.
+- Até a WEB-04, a etapa 2 mostra só a data de ingresso.
 
 ## Situação e parâmetros
 
@@ -104,7 +148,7 @@ Tratar erros de campo na ficha, recusa de acesso sem expor valores, registro aus
 
 ## WEB-03 — Menu, lista e ficha de filhos (#117)
 
-**Estado:** implementado em branch, sem publicação. Validado com API **simulada** conforme o catálogo `members.md`; falta repetir com a API real.
+**Estado:** integrado em `develop`. Descreve o código atual, anterior ao layout em abas. Validado com API **simulada** conforme o catálogo `members.md`; falta repetir com a API real.
 
 ### Telas
 
@@ -121,7 +165,7 @@ A permissão é literal: curinga, lista vazia e permissões indisponíveis não 
 
 | Peça | Uso |
 | --- | --- |
-| `membros/[id]/sections/` | Uma seção por arquivo, com `Section` e `Facts`. `page.tsx` só as compõe: acrescentar um import e uma linha |
+| `membros/[id]/sections/` | Uma seção por arquivo, com `Section` e `Facts`. `page.tsx` só as compõe: acrescentar um import e uma linha. Com a WEB-12, cada seção entra na sua aba |
 | `memberAllowed(session, ...slugs)` | Exige `member:read` e os slugs informados |
 | `mutateMember({ path, method, body, idempotencyKey?, permissions })` | Toda gravação em `/members`. Nunca repete nem redireciona. `path` é relativo a `/api/v1/members`; `body` leva a `revision` |
 | `MutationFailure.kind` | `conflict` (409, com `code`), `uncertain` (pode ter gravado), `unavailable`, `expired`, `denied`, `missing`, `invalid` (com `fields`) e `refused` |
@@ -147,16 +191,19 @@ A permissão é literal: curinga, lista vazia e permissões indisponíveis não 
 - No legado, o que já estava preenchido pode ser corrigido, mas não apagado.
 - A ficha mostra quem conferiu o responsável, pois a API o devolve a quem tem `member:read`.
 
-### Diferenças em relação à prévia do Pencil
+### Diferenças em relação ao desenho do Pencil
+
+Nestes pontos, prevalecem o contrato e o código:
 
 - Responsável e emergência têm telefone e WhatsApp separados, e o responsável tem a data de conferência, como no contrato.
 - “Copiar dados do responsável” substitui a caixa “Usar a mesma pessoa”: assim, mudar um contato depois não altera o outro sem aviso.
-- Situação e períodos são seções separadas, sem “Registrado em” e “Detalhe”, que a API não devolve. A seção de acesso só informa se há login.
-- O filtro de hierarquia, os cargos, os guias e as demais ações da prévia pertencem a outros tickets.
+- Situação e períodos ainda não mostram “Registrado em” e “Detalhe”. A API-10 passou a devolver as transições, e a WEB-07 as exibe. A seção de acesso só informa se há login.
+- O desenho mostra o nome de usuário no bloco Acesso, mas a API não o devolve. Exibir só o estado do login.
+- O filtro de hierarquia, os cargos, os guias e as demais ações do desenho pertencem a outros tickets.
 
 ### Limites
 
-- A API ainda não informa o motivo de não haver login nem o nome de usuário. Distinguir falta de credenciais, bloqueio, desabilitação e vínculo depende da WEB-05 e da API correspondente.
+- A tela ainda não distingue falta de credenciais, bloqueio, desabilitação e vínculo. A API-09 já devolve esses estados; exibi-los cabe à WEB-05. O nome de usuário não é devolvido.
 - A busca segue no endereço da chamada interna da web para a API, como define o contrato. Os logs de acesso da API e de proxies internos não devem registrar a query.
 - O limite geral da API, 10 requisições em 30 segundos, pode ser atingido ao navegar rápido. A tela informa a espera.
 
@@ -207,7 +254,7 @@ Para retirar o aviso, restaurar o arquivo pendente e publicar novamente.
 
 ## WEB-01 — Sessão e coordenação entre abas (#116)
 
-**Estado:** implementado em branch, sem publicação. Funciona com a API nos modos `legacy` e `redis`. Validado com API **simulada**, sem Redis nem API real.
+**Estado:** integrado em `develop`. Funciona com a API nos modos `legacy` e `redis`. Validado com API **simulada**, sem Redis nem API real.
 
 ### Contratos
 
