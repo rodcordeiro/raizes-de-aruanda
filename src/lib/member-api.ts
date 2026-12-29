@@ -52,7 +52,11 @@ async function retryMessage(response: Response) {
 }
 
 /** Leitura autorizada. `parse` escolhe os campos que podem chegar ao navegador. */
-export async function readMembersApi<T>(path: string, parse: (body: unknown) => T, ...slugs: MemberPermission[]): Promise<ReadResult<T>> {
+export function readMembersApi<T>(path: string, parse: (body: unknown) => T, ...slugs: MemberPermission[]) {
+  return read(`/members${path}`, parse, slugs);
+}
+
+async function read<T>(path: string, parse: (body: unknown) => T, slugs: MemberPermission[]): Promise<ReadResult<T>> {
   const expired = { ok: false, kind: "expired", message: "Sua sessão terminou. Renove o acesso em outra aba e tente de novo aqui." } as const;
   const session = await getSession();
   if (session?.expired && session.unavailable) return { ok: false, kind: "unavailable", message: UNCONFIRMED };
@@ -60,7 +64,7 @@ export async function readMembersApi<T>(path: string, parse: (body: unknown) => 
   if (!memberAllowed(session, ...slugs)) return { ok: false, kind: "denied", message: DENIED };
   let response: Response;
   try {
-    response = await apiFetch(`/api/v1/members${path}`, { token: session.token, redirect: "error", signal: AbortSignal.timeout(API_LIMIT) });
+    response = await apiFetch(`/api/v1${path}`, { token: session.token, redirect: "error", signal: AbortSignal.timeout(API_LIMIT) });
     if (response.ok) return { ok: true, data: parse(await response.json()) };
   } catch {
     return { ok: false, kind: "unavailable", message: UNREADABLE };
@@ -78,13 +82,25 @@ export async function readMembersApi<T>(path: string, parse: (body: unknown) => 
  * Grava uma alteração de filho e nunca repete sozinha. Sessão vencida volta como resultado, sem
  * redirecionar, para a tela manter o que foi digitado.
  */
-export async function mutateMember({ path, method, body, idempotencyKey, permissions }: {
+export function mutateMember({ path, ...command }: Command) {
+  return mutate({ path: `/members${path}`, ...command }, saved => {
+    if (!isId(saved?.id) || !isId(saved.revision)) throw new Error("Contrato da gravação inválido.");
+    return { id: saved.id, revision: saved.revision };
+  });
+}
+
+type Command = {
   path: string;
   method: "POST" | "PUT" | "PATCH" | "DELETE";
   body: unknown;
   idempotencyKey?: string;
   permissions: MemberPermission[];
-}): Promise<MutationResult> {
+};
+
+/** Resposta de sucesso fora do contrato também é resultado incerto: a gravação pode ter ocorrido. */
+async function mutate<T extends object>(
+  { path, method, body, idempotencyKey, permissions }: Command, parse: (saved: Record<string, unknown>) => T,
+): Promise<({ ok: true } & T) | MutationFailure> {
   const fail = (kind: MutationFailure["kind"], message: string, extra?: Pick<MutationFailure, "code" | "fields">): MutationFailure =>
     ({ ok: false, kind, message, ...extra });
   const expired = () => fail("expired", "Sua sessão terminou e nada foi salvo. Renove o acesso em outra aba e salve de novo aqui.");
@@ -97,7 +113,7 @@ export async function mutateMember({ path, method, body, idempotencyKey, permiss
   if (!memberAllowed(session, ...permissions)) return fail("denied", DENIED);
 
   try {
-    const response = await apiFetch(`/api/v1/members${path}`, {
+    const response = await apiFetch(`/api/v1${path}`, {
       method,
       token: session.token,
       redirect: "error",
@@ -106,13 +122,13 @@ export async function mutateMember({ path, method, body, idempotencyKey, permiss
       signal: AbortSignal.timeout(API_LIMIT),
     });
     if (response.ok) {
-      const saved = await response.json();
-      if (isId(saved?.id) && isId(saved?.revision)) return { ok: true, id: saved.id, revision: saved.revision };
+      return { ok: true, ...parse(await response.json()) };
     } else {
       const problem = await response.clone().json().catch(() => null);
       const code = typeof problem?.code === "string" ? problem.code : undefined;
       switch (response.status) {
-        case 400: return fail("invalid", "Confira os dados informados. Nada foi salvo.", {
+        case 400: return fail("invalid", code === "member_wait_out_of_range" && Number.isSafeInteger(problem.max)
+          ? `O prazo vai além das datas suportadas. Informe até ${problem.max} meses.` : "Confira os dados informados. Nada foi salvo.", {
           code, fields: Array.isArray(problem?.fields) ? problem.fields.filter((field: unknown) => typeof field === "string") : [],
         });
         case 401: return expired();
@@ -181,6 +197,29 @@ function parsePage(body: unknown): MemberPage {
     total: data.total,
     page: data.page,
   };
+}
+
+/** Parâmetro geral, com revisão própria. Exige `member:settings` para ler e para gravar. */
+export type MemberSettings = { returnWaitMonths: number; revision: number };
+
+function parseSettings(body: unknown): MemberSettings {
+  const { returnWaitMonths, revision } = body as MemberSettings;
+  if (!Number.isSafeInteger(returnWaitMonths) || returnWaitMonths < 0 || !isId(revision)) throw new Error("Contrato do prazo inválido.");
+  return { returnWaitMonths, revision };
+}
+
+export async function getMemberSettings(): Promise<ReadResult<MemberSettings>> {
+  const result = await read("/member-settings", parseSettings, ["member:settings"]);
+  return result.ok || result.kind !== "unavailable" || result.message !== UNREADABLE ? result
+    : { ...result, message: "Não foi possível consultar o prazo agora. Tente de novo." };
+}
+
+export async function putMemberSettings(settings: MemberSettings, idempotencyKey: string) {
+  const result = await mutate({
+    path: "/member-settings", method: "PUT", permissions: ["member:settings"], idempotencyKey, body: settings,
+  }, parseSettings);
+  return result.ok || result.kind !== "conflict" ? result
+    : { ...result, message: "Outra pessoa alterou o prazo enquanto você editava. Nada foi salvo, e o que você digitou continua aqui." };
 }
 
 export const getMember = (id: number) => readMembersApi(`/${id}`, parseMember);

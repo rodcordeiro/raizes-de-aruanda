@@ -62,6 +62,23 @@ function mockMembers(api) {
     store.keys.set(key, { payload, result });
     return [201, result];
   };
+
+  store.settings = { returnWaitMonths: 6, revision: 1 };
+  store.settingsSent = [];
+  const settings = '/api/v1/member-settings', settingsKeys = new Map();
+  api.routes[`GET ${settings}`] = () => [200, store.settings];
+  api.routes[`PUT ${settings}`] = ({ body, headers }) => {
+    const key = headers['idempotency-key'], payload = JSON.stringify(body);
+    if (!/^[\x21-\x7e]{8,255}$/.test(key ?? '')) return fail(400, 'idempotency_key_required');
+    store.settingsSent.push(body);
+    const previous = settingsKeys.get(key);
+    if (previous) return previous.payload === payload ? [200, previous.result] : fail(409, 'idempotency_key_conflict');
+    if (body.revision !== store.settings.revision) return fail(409, 'member_settings_revision_conflict');
+    if (body.returnWaitMonths > 90000) return fail(400, 'member_wait_out_of_range', { fields: ['returnWaitMonths'], max: 90000 });
+    store.settings = { returnWaitMonths: body.returnWaitMonths, revision: body.revision + 1 };
+    settingsKeys.set(key, { payload, result: store.settings });
+    return [200, store.settings];
+  };
   return store;
 }
 

@@ -76,6 +76,10 @@
 }
 
 /* Formulário */
+.membros-form__short {
+  max-width: 12rem;
+}
+
 .membros-form {
   max-width: 48rem;
 }

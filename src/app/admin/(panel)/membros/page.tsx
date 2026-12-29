@@ -19,6 +19,7 @@ export default async function MembrosPage() {
           <p className="admin-page-lead">Cadastro dos filhos da Casa, inclusive de quem não tem conta de acesso.</p>
         </div>
         <div className="admin-actions">
+          {memberAllowed(session, "member:settings") ? <a className="admin-btn admin-btn--ghost" href={`${MEMBERS_PATH}/prazo`}>Prazo de retorno</a> : null}
           {memberAllowed(session, "member:edit") ? <a className="admin-btn" href={`${MEMBERS_PATH}/novo`}>Novo filho</a> : null}
           <WikiHelp module="membros" guideId="membros-consultar" />
         </div>

@@ -213,6 +213,17 @@ Nestes pontos, prevalecem o contrato e o código:
 
 `node --test tests/membros.test.cjs`, com o Next real, a API simulada e Edge ou Chrome instalado.
 
+## WEB-06 — Prazo de retorno (#121)
+
+**Estado:** integrado em `develop`. Validado com API **simulada** conforme `member-settings.md`; falta repetir com a API real.
+
+- **Tela:** `/admin/membros/prazo`, aberta pela lista, com `member:read` e `member:settings` para ler e gravar.
+- **Valor:** meses inteiros a partir de 0. O único teto é o do calendário, informado pela API em `max`.
+- **Confirmação:** todo salvamento passa por um modal com o valor anterior, o novo e o alcance. Com 0, o modal repete que o novo ingresso continua obrigatório.
+- **Conflito e resultado incerto:** o valor digitado permanece. “Conferir o prazo atual” relê o valor vigente, e salvar exige nova confirmação.
+- **Idempotência:** a chave acompanha o conteúdo. Repetir o mesmo envio usa a mesma chave; mudar o valor ou a revisão gera outra.
+- **`putMemberSettings` e `getMemberSettings`** usam o mesmo núcleo de `mutateMember` e `readMembersApi`.
+
 ## Verificação e entrega
 
 Testar pela interface com API integrada e dados sintéticos. Cobrir A01–15 e A33–46 com perfis distintos, menor e responsável, catálogo indisponível, cancelamento sem escrita, data de fim de mês, retorno com prazo zero, CSV multipágina e PDF sem guias. Conferir DOM, respostas, histórico e arquivos quanto a valores ocultos. Simular falha do log e conflito durante o modal. Repetir com teclado e viewport móvel.
