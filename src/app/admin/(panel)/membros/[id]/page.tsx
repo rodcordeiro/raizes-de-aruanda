@@ -16,12 +16,16 @@ import "../membros.css";
 
 export const metadata = { title: "Ficha do filho — Raízes de Aruanda" };
 
-const SAVED: Record<string, string> = { criado: "Filho cadastrado.", salvo: "Ficha salva." };
+const SAVED: Record<string, string> = {
+  criado: "Filho cadastrado.", salvo: "Ficha salva.",
+  block: "Login bloqueado. As sessões foram encerradas.", unblock: "Bloqueio manual retirado.",
+  disable: "Cadastro desabilitado. As sessões foram encerradas.", enable: "Cadastro reabilitado.",
+};
 
 /** Cada seção é um componente próprio em `sections/`, com suas permissões e ações, dentro da sua aba. */
 export default async function FichaPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; aba?: string }>;
+  searchParams: Promise<{ ok?: string; aviso?: string; aba?: string }>;
 }) {
   const id = memberId((await params).id);
   const session = await memberSession();
@@ -30,7 +34,7 @@ export default async function FichaPage({ params, searchParams }: {
   if (!result.ok) return <MemberFailure failure={result} retry={`${MEMBERS_PATH}/${id}`} />;
 
   const member = result.data;
-  const { ok, aba } = await searchParams;
+  const { ok, aviso, aba } = await searchParams;
   const missing = missingLabels(member);
   return (
     <div className="membros">
@@ -51,6 +55,12 @@ export default async function FichaPage({ params, searchParams }: {
         </div>
       </header>
       <Alerts ok={ok ? SAVED[ok] : undefined} />
+      {aviso === "sessoes" ? (
+        <p className="admin-alert" role="status">
+          A restrição foi salva, mas o encerramento das sessões ainda não foi confirmado. A pessoa já está sem acesso, e o
+          sistema conclui sozinho em alguns minutos. Não é preciso repetir.
+        </p>
+      ) : null}
       {member.registrationIncomplete ? (
         <p className="admin-alert">
           Cadastro incompleto{missing.length ? <>. Falta informar: {missing.join(", ")}</> : null}. Ele já existia antes deste
@@ -60,7 +70,7 @@ export default async function FichaPage({ params, searchParams }: {
       <RecordTabs initial={memberTab(aba)}
         cadastro={<>
           <RegistrationSection member={member} />
-          <AccessSection member={member} />
+          <AccessSection member={member} canManage={memberAllowed(session, "member:access")} own={session.user.id === id} />
         </>}
         religiao={<>
           <ReligionSection member={member} />

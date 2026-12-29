@@ -18,11 +18,12 @@ export type ReadResult<T> =
 
 /**
  * `uncertain`: a API pode ter gravado sem a resposta chegar. `conflict`: revisão desatualizada ou
- * chave já usada com outros dados (`code` distingue). Nos demais casos nada foi gravado.
+ * chave já usada com outros dados (`code` distingue). `pending`: a restrição foi gravada, mas o fim das
+ * sessões ainda não foi confirmado. Nos demais casos nada foi gravado.
  */
 export type MutationFailure = {
   ok: false;
-  kind: "denied" | "expired" | "missing" | "conflict" | "invalid" | "unavailable" | "uncertain" | "refused";
+  kind: "denied" | "expired" | "missing" | "conflict" | "invalid" | "unavailable" | "uncertain" | "refused" | "pending";
   message: string;
   code?: string;
   fields?: string[];
@@ -137,10 +138,16 @@ async function mutate<T extends object>(
         case 401: return expired();
         case 403: return fail("denied", DENIED);
         case 404: return fail("missing", "Este cadastro não foi encontrado. Volte à lista para conferir.");
-        case 409: return fail("conflict", "Outra pessoa alterou esta ficha enquanto você editava. Nada foi salvo, e o que você digitou continua aqui.", { code });
+        case 409: return fail("conflict", code === "LAST_ADMIN_PROTECTED"
+          ? "Esta mudança deixaria a Casa sem administrador com acesso, por isso nada foi feito. Habilite outro administrador e tente de novo."
+          : "Outra pessoa alterou esta ficha enquanto você editava. Nada foi salvo, e o que você digitou continua aqui.", { code });
         case 429: return fail("refused", await retryMessage(response));
       }
       if (code === "audit_write_failed") return fail("refused", "Não foi possível registrar a alteração na auditoria, por isso nada foi salvo. Tente de novo.");
+      // A sessão de quem opera já foi conferida acima: aqui a pendência é a da ficha.
+      if (code === "access_pending" && /\/(access|transitions)$/.test(path)) {
+        return fail("pending", "A restrição foi salva, mas o encerramento das sessões ainda não foi confirmado.", { code });
+      }
       if (code === "session_unavailable" || code === "access_pending") return fail("unavailable", await readError(response), { code });
     }
   } catch {
@@ -192,7 +199,10 @@ function parseMember(body: unknown, allowed: Allowed): Member {
     ...(allowed("member:guides") && Array.isArray(data.guides) && {
       guides: data.guides.map(({ name, line }) => ({ name, line: option(line) })),
     }),
-    access: { loginEnabled: data.access?.loginEnabled === true },
+    access: {
+      loginEnabled: data.access.loginEnabled === true, hasCredentials: data.access.hasCredentials === true,
+      blocked: data.access.blocked === true, disabled: data.access.disabled === true,
+    },
     registrationIncomplete: data.registrationIncomplete === true,
   };
 }

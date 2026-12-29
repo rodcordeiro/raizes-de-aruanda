@@ -3,7 +3,7 @@
 import { getMember, getMemberCatalog, isId, listMembers, mutateMember, orRecover, type MutationResult } from "@/lib/member-api";
 import type { MemberPermission } from "@/lib/member-access";
 import {
-  changedPayload, civilToday, createPayload, DRAFT_FIELDS, readGuides, readIds, writeGuides, writeIds, type Draft, type DraftField, type MemberFilters,
+  ACCESS_ACTIONS, changedPayload, civilToday, createPayload, DRAFT_FIELDS, readGuides, readIds, writeGuides, writeIds, type AccessAction, type Draft, type DraftField, type MemberFilters,
 } from "@/lib/members";
 
 const LISTS: DraftField[] = ["functionIds", "coroaLineIds", "ajuntoLineIds"];
@@ -41,6 +41,14 @@ export async function updateMember(id: number, revision: number, base: Draft, dr
   if (!isId(id) || !isId(revision)) return { ok: false, kind: "missing", message: "Cadastro inválido." };
   const changes = changedPayload(cleanDraft(base), cleanDraft(draft), civilToday());
   return mutateMember({ path: `/${id}`, method: "PATCH", permissions: editing(changes), body: { ...changes, revision } });
+}
+
+/** Bloqueio ou desabilitação do login. A chave identifica a tentativa sobre esta versão da ficha. */
+export async function commandAccess(id: number, revision: number, action: AccessAction, idempotencyKey: string): Promise<MutationResult> {
+  if (!isId(id) || !isId(revision) || !ACCESS_ACTIONS.includes(action)) return { ok: false, kind: "missing", message: "Ação inválida." };
+  return mutateMember({
+    path: `/${id}/access`, method: "POST", permissions: ["member:access"], idempotencyKey: String(idempotencyKey), body: { revision, action },
+  });
 }
 
 /** Repete a consulta das opções sem sair da página, para manter o rascunho. */

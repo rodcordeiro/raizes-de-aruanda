@@ -24,7 +24,7 @@ function assign({ hierarchyId, functionIds, coroaLineIds, ajuntoLineIds, guides,
 
 /** Registra as rotas em `api` e devolve o estado. `edit()` simula a gravação de outra pessoa. */
 function mockMembers(api) {
-  const store = { members: new Map(), sent: [], keys: new Map(), searches: [], audits: new Map() };
+  const store = { members: new Map(), sent: [], commands: [], keys: new Map(), searches: [], audits: new Map() };
   api.routes['GET /api/v1/members/assignment-options'] = () => [200, OPTIONS];
   api.routes['GET /api/v1/lines'] = () => [200, LINES];
   const base = 'GET /api/v1/members';
@@ -37,6 +37,10 @@ function mockMembers(api) {
       const all = store.audits.get(member.id) ?? [], page = Number(url.searchParams.get('page')), size = Number(url.searchParams.get('pageSize'));
       return [200, { items: all.slice((page - 1) * size, page * size), total: all.length, page, pageSize: size }];
     };
+    api.routes[`POST ${path}/access`] = command(member, ({ access }, { action }) => {
+      if (store.lastAdmin === member.id && ['block', 'disable'].includes(action)) return [409, { code: 'LAST_ADMIN_PROTECTED', message: 'fixture' }];
+      access[/block/.test(action) ? 'blocked' : 'disabled'] = ['block', 'disable'].includes(action);
+    });
     api.routes[`PATCH ${path}`] = ({ body: { revision, ...changes } }) => {
       store.sent.push(structuredClone({ revision, ...changes }));
       if (revision !== member.revision) return fail(409, 'member_revision_conflict');
@@ -49,12 +53,32 @@ function mockMembers(api) {
     const member = {
       id, revision: 1, name: `Pessoa ${id}`, socialName: null, birthDate: '1990-03-12', phone: '11900000001', whatsapp: null,
       email: null, joinedOn: null, emergencyContact: { name: 'Bia Exemplo', relationship: 'Irmã', phone: '11900000002', whatsapp: null },
-      guardian: null, age: 36, status: 'ativo', periods: [{ id, startedOn: null, endedOn: null }], access: { loginEnabled: false },
+      guardian: null, age: 36, status: 'ativo', periods: [{ id, startedOn: null, endedOn: null }], access: { loginEnabled: false, hasCredentials: false, blocked: false, disabled: false },
       hierarchy: null, functions: [], coroa: [], ajunto: [], guides: [], registrationIncomplete: false, ...assign(values),
     };
     store.members.set(id, member);
     route(member);
     return member;
+  };
+  const online = member => {
+    const { access } = member;
+    access.loginEnabled = access.hasCredentials && !access.blocked && !access.disabled && !['afastado', 'suspenso', 'desligado'].includes(member.status);
+  };
+  /** Comando com chave: a repetição idêntica devolve o primeiro resultado. */
+  const command = (member, apply) => ({ body, headers }) => {
+    const key = headers['idempotency-key'], payload = JSON.stringify(body);
+    if (!/^[\x21-\x7e]{8,255}$/.test(key ?? '')) return fail(400, 'idempotency_key_required');
+    store.commands.push(structuredClone(body));
+    const previous = store.keys.get(key);
+    if (previous) return previous.payload === payload ? [200, previous.result] : fail(409, 'idempotency_key_conflict');
+    if (body.revision !== member.revision) return fail(409, 'member_revision_conflict');
+    const refused = apply(member, body);
+    if (refused) return refused;
+    member.revision++;
+    online(member);
+    const result = { id: member.id, revision: member.revision, blocked: member.access.blocked, disabled: member.access.disabled, status: member.status, periodId: 1 };
+    store.keys.set(key, { payload, result });
+    return [200, result];
   };
   store.edit = (id, changes) => {
     const member = store.members.get(id);

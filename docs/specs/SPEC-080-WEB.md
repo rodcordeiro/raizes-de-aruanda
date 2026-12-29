@@ -170,7 +170,7 @@ A permissão é literal: curinga, lista vazia e permissões indisponíveis não 
 | `fieldTab(field)` | Aba ou etapa de cada campo. Campo novo de Religião precisa entrar aqui, para o erro abrir a aba certa |
 | `memberAllowed(session, ...slugs)` | Exige `member:read` e os slugs informados |
 | `mutateMember({ path, method, body, idempotencyKey?, permissions })` | Toda gravação em `/members`. Nunca repete nem redireciona. `path` é relativo a `/api/v1/members`; `body` leva a `revision` |
-| `MutationFailure.kind` | `conflict` (409, com `code`), `uncertain` (pode ter gravado), `unavailable`, `expired`, `denied`, `missing`, `invalid` (com `fields`) e `refused` |
+| `MutationFailure.kind` | `conflict` (409, com `code`), `uncertain` (pode ter gravado), `unavailable`, `expired`, `denied`, `missing`, `invalid` (com `fields`), `refused` e `pending` (restrição gravada, sessões ainda sem confirmação) |
 | `readMembersApi(path, parse, ...slugs)` e `orRecover` | Leitura com seleção de campos. `orRecover` só em telas sem rascunho |
 | `parseMember` | Descarta o que não está listado. Campo novo da API precisa entrar nele e em `Member` |
 | `reloadMember(id)` | Relê a ficha após 409 ou resultado incerto, sem sair da página |
@@ -199,13 +199,12 @@ Nestes pontos, prevalecem o contrato e o código:
 
 - Responsável e emergência têm telefone e WhatsApp separados, e o responsável tem a data de conferência, como no contrato.
 - “Copiar dados do responsável” substitui a caixa “Usar a mesma pessoa”: assim, mudar um contato depois não altera o outro sem aviso.
-- Situação e períodos ainda não mostram “Registrado em” e “Detalhe”. A API-10 passou a devolver as transições, e a WEB-07 as exibe. A seção de acesso só informa se há login.
+- Situação e períodos ainda não mostram “Registrado em” e “Detalhe”. A API-10 passou a devolver as transições, e a WEB-07 as exibe.
 - O desenho mostra o nome de usuário no bloco Acesso, mas a API não o devolve. Exibir só o estado do login.
 - As demais ações do desenho pertencem a outros tickets.
 
 ### Limites
 
-- A tela ainda não distingue falta de credenciais, bloqueio, desabilitação e vínculo. A API-09 já devolve esses estados; exibi-los cabe à WEB-05. O nome de usuário não é devolvido.
 - A busca segue no endereço da chamada interna da web para a API, como define o contrato. Os logs de acesso da API e de proxies internos não devem registrar a query.
 - O limite geral da API, 10 requisições em 30 segundos, pode ser atingido ao navegar rápido. A tela informa a espera.
 
@@ -231,6 +230,24 @@ Nestes pontos, prevalecem o contrato e o código:
 ### Limite
 
 - Abrir a edição faz quatro chamadas à API, que aceita 10 a cada 30 segundos.
+
+## WEB-05 — Acesso ao sistema (#120)
+
+**Estado:** integrado em `develop`. Validado com API **simulada** conforme `members.md`; falta repetir com a API real.
+
+- **Estados:** credenciais, bloqueio manual, cadastro e restrição pela situação aparecem em linhas próprias, pois podem se somar. O nome de usuário não é exibido.
+- **Comandos:** `commandAccess` chama `POST /members/:id/access` com `member:access`, a revisão e uma chave por tentativa. As quatro ações pedem confirmação e dizem o efeito real, inclusive quando outra restrição mantém o login indisponível.
+- **Sessões pendentes:** 503 `access_pending` volta à ficha com aviso próprio, pois a restrição foi gravada. Não é tratado como falha.
+- **`CommandFailure`:** mensagem e próximo passo dos comandos sobre a ficha, para WEB-07 a WEB-09.
+
+### Hipóteses
+
+- Quem não tem credenciais não vê **Bloquear login**, como no desenho, embora a API aceite o bloqueio antecipado.
+- Ao restringir o próprio acesso, o modal avisa que a pessoa sairá do sistema.
+
+### Limite
+
+- A lista não mostra “cadastro desabilitado”, como no desenho, porque a API não devolve esse estado no resumo.
 
 ## WEB-06 — Prazo de retorno (#121)
 
