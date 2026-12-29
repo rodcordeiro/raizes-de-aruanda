@@ -1,5 +1,7 @@
 *.mp3
 .env
+.env.*
+!.env.example
 .htaccess
 /pontos/
 node_modules
