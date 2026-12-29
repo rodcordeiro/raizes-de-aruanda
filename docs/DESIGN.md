@@ -258,8 +258,7 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 - Pencil: [`docs/design/design.pen`](design/design.pen)
   - `Público · atual`: início, linha, Xirê, ordem ritualística, estados e mobile. O Aviso de privacidade aguarda aprovação.
-  - `Admin · atual`: catálogo, Xirê, Regência do Ano, Roles, Permissões, Auditoria, Perfil, Wiki, Ajuda, estados e mobile.
-  - `Prévia · SPEC-080 Filhos`: proposta da gestão de filhos, ainda não implementada, com dados fictícios.
+  - `Admin · atual`: catálogo, Xirê, Regência do Ano, Roles, Permissões, Auditoria, Perfil, Wiki, Ajuda, estados e mobile. Inclui o layout aprovado da gestão de filhos (SPEC-080), com dados fictícios e implementação em andamento.
   - `Design system`: componentes reutilizáveis e tokens.
   - `Histórico · v1, v2 e admin v1`: versões anteriores, só para consulta.
 - CSS: [`src/styles/main.css`](../src/styles/main.css), [`mobile.css`](../src/styles/mobile.css), [`print.css`](../src/styles/print.css)
