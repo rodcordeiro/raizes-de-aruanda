@@ -71,11 +71,11 @@ test('a ficha mostra responsável e conferente do menor, e descarta campos fora 
     name: 'Caio Exemplo', birthDate: '2012-05-14', age: 14, joinedOn: '2020-02-01',
     guardian: { name: 'Rui Exemplo', relationship: 'Pai', phone: null, whatsapp: '11900000011', verifiedOn: '2026-01-31', verifiedBy: { id: 9, name: 'Conferente Exemplo' } },
     periods: [{ id: 1, startedOn: '2020-02-01', endedOn: '2021-03-02' }, { id: 2, startedOn: '2022-04-03', endedOn: null }],
-    access: { loginEnabled: true }, guides: [{ name: 'Guia Sigilosa', line: { id: 21, name: 'Caboclos' } }],
+    access: { loginEnabled: true, hasCredentials: true, blocked: false, disabled: false }, guides: [{ name: 'Guia Sigilosa', line: { id: 21, name: 'Caboclos' } }],
   });
   const { html, text } = await pageOf(`${HOME}/${id}`);
   for (const expected of ['Ativo · 14 anos', '14/05/2012', `${id} (não muda)`, 'Rui Exemplo Parentesco Pai', 'WhatsApp (11) 90000-0011',
-    'Conferido em 31/01/2026 por Conferente Exemplo', 'Desde 01/02/2020, encerrado em 02/03/2021.', 'Desde 03/04/2022, em andamento.', 'Disponível']) {
+    'Conferido em 31/01/2026 por Conferente Exemplo', 'Desde 01/02/2020, encerrado em 02/03/2021.', 'Desde 03/04/2022, em andamento.', 'Login Habilitado Bloqueio manual Sem bloqueio Cadastro Habilitado']) {
     assert.ok(text.includes(expected), expected);
   }
   const editor = await pageOf(`${HOME}/${id}/editar`);
@@ -87,7 +87,7 @@ test('cadastro legado aparece como incompleto e sem situação, nunca como ativo
   const { id } = store.add({ name: 'Legado Exemplo', birthDate: null, age: null, phone: null, emergencyContact: null, status: null, periods: [], registrationIncomplete: true });
   const { text } = await pageOf(`${HOME}/${id}`);
   for (const expected of ['Situação não informada · Idade não informada', 'Falta informar: data de nascimento, telefone ou WhatsApp, contato de emergência',
-    'Nenhum período registrado', 'Sem login disponível']) assert.ok(text.includes(expected), expected);
+    'Nenhum período registrado', 'Login Sem credenciais']) assert.ok(text.includes(expected), expected);
   assert.doesNotMatch(text, /Situação atual Ativo/);
 });
 
@@ -102,6 +102,26 @@ test('ficha religiosa: atribuições para quem consulta e guias só com member:g
 
   api.user.permissions = [...EDITOR, 'member:guides'];
   assert.match((await pageOf(`${HOME}/${id}`)).text, /Ver alterações.*Guias.*Nome do guia Linha Guia Sigilosa Caboclos/);
+});
+
+test('acesso: cada restrição aparece à parte, e as ações exigem member:access', async () => {
+  const account = { loginEnabled: false, hasCredentials: true, blocked: false, disabled: false };
+  const { id } = store.add({ status: 'afastado', access: { ...account, blocked: true, disabled: true } });
+  const { id: free } = store.add({ access: { ...account, loginEnabled: true } });
+  const { text } = await pageOf(`${HOME}/${id}`);
+  assert.ok(text.includes('Login Indisponível Bloqueio manual Bloqueado Cadastro Desabilitado Situação na Casa Afastado: impede o login'), text);
+  assert.doesNotMatch(text, /Desbloquear login|Reabilitar cadastro/);
+  const device = app.device(api.open());
+  assert.match(await (await device.action(`${HOME}/${free}`, 'commandAccess', [free, 1, 'block', 'chave-sintetica'])).text(), /"kind":"denied"/);
+  assert.equal(store.commands.length, 0);
+
+  api.user.permissions = ['member:read', 'member:access'];
+  assert.match((await pageOf(`${HOME}/${id}`)).text, /Desbloquear login.*Reabilitar cadastro/);
+  const other = (await pageOf(`${HOME}/${free}`)).text;
+  assert.match(other, /Bloquear login.*Desabilitar cadastro/);
+  assert.doesNotMatch(other, /Excluir/);
+  const { id: person } = store.add();
+  assert.doesNotMatch((await pageOf(`${HOME}/${person}`)).text, /Bloquear login/, 'sem credenciais não há login a bloquear');
 });
 
 test('sem member:guides, a ação direta não envia guias', async () => {
@@ -602,6 +622,58 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     await tab.sees('1 filho ·');
     assert.ok((await tab.text()).includes('Dora Exemplo'));
     assert.deepEqual(store.searches.at(-1), { page: '1', pageSize: '25', hierarchyId: '3' });
+    await tab.close();
+  });
+
+  test('bloqueio: cancelar não envia, confirmar muda só o acesso, e a resposta perdida não repete', async () => {
+    api.user.permissions = ['member:read', 'member:access'];
+    const { id: member } = store.add({ name: 'Ana Exemplo', status: 'licenciado', access: { loginEnabled: true, hasCredentials: true, blocked: false, disabled: false } });
+    const route = `POST /api/v1/members/${member}/access`;
+    const tab = await open(HOME);
+    const visit = async () => { await tab.evaluate(`window.stale = true; location.assign("${HOME}/${member}")`); await tab.until('!window.stale && Object.keys(document.getElementById("aba-cadastro") ?? {}).some(key => key.startsWith("__reactProps"))'); };
+    const inDialog = text => tab.evaluate(`[...document.querySelectorAll("dialog[open] button")].find(b => b.textContent.trim() === "${text}").click()`);
+    await visit();
+    await tab.click('Bloquear login');
+    await tab.sees('Bloquear o login de Ana Exemplo?');
+    await tab.sees('A situação na Casa não muda: Em licença.');
+    await inDialog('Cancelar');
+    assert.equal(api.count(route), 0);
+
+    api.faults[route] = 'lose';
+    await tab.click('Bloquear login');
+    await inDialog('Bloquear login');
+    await tab.sees('Repetir a mesma ação agora é seguro');
+    api.faults = {};
+    await tab.click('Bloquear login');
+    await inDialog('Bloquear login');
+    await tab.sees('Login bloqueado.');
+    await tab.sees('Desbloquear login');
+    assert.equal(store.members.get(member).revision, 2, 'a repetição não grava de novo');
+    assert.equal(store.members.get(member).status, 'licenciado');
+    assert.deepEqual(store.commands.at(-1), { revision: 1, action: 'block' });
+
+    await tab.click('Desbloquear login');
+    await tab.sees('As sessões anteriores não voltam');
+    store.edit(member, { email: 'outra@exemplo.org' });
+    await inDialog('Desbloquear login');
+    await tab.sees('A ficha mudou desde que você abriu esta tela, e nada foi feito.');
+    assert.equal(store.members.get(member).access.blocked, true);
+    await tab.click('Atualizar ficha');
+    await tab.until('location.pathname.endsWith("' + member + '") && !document.querySelector(".admin-alert--error")');
+    await visit();
+    await tab.click('Desabilitar cadastro');
+    await tab.sees('Nenhum dado é apagado.');
+    api.faults[route] = [503, 'access_pending'];
+    await inDialog('Desabilitar cadastro');
+    await tab.sees('A restrição foi salva, mas o encerramento das sessões ainda não foi confirmado.');
+    api.faults = {};
+
+    store.lastAdmin = member;
+    await visit();
+    await tab.click('Desabilitar cadastro');
+    await inDialog('Desabilitar cadastro');
+    await tab.sees('Esta mudança deixaria a Casa sem administrador com acesso');
+    assert.equal(store.members.get(member).access.disabled, false);
     await tab.close();
   });
 

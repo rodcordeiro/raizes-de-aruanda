@@ -47,7 +47,7 @@ export type Member = {
   ajunto: MemberOption[];
   /** Ausente para quem não tem `member:guides`. */
   guides?: MemberGuide[];
-  access: { loginEnabled: boolean };
+  access: { loginEnabled: boolean; hasCredentials: boolean; blocked: boolean; disabled: boolean };
   registrationIncomplete: boolean;
 };
 
@@ -64,6 +64,12 @@ export const memberTab = (value: unknown): MemberTab => value === "religiao" ? "
 export const MEMBER_STATUS_LABELS: Record<string, string> = {
   ativo: "Ativo", licenciado: "Em licença", afastado: "Afastado", suspenso: "Suspenso", desligado: "Desligado",
 };
+
+/** Situações que impedem o login, como na API. */
+export const statusRestrictsLogin = (status: string | null) => ["afastado", "suspenso", "desligado"].includes(status ?? "");
+
+export const ACCESS_ACTIONS = ["block", "unblock", "disable", "enable"] as const;
+export type AccessAction = typeof ACCESS_ACTIONS[number];
 
 /** Cadastro anterior ao módulo tem situação nula, que não significa ativo nem inativo. */
 export function statusLabel(status: string | null) {
