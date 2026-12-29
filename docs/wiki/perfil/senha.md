@@ -7,7 +7,7 @@ order: 17
 permissions: []
 keywords: ["senha","conta"]
 related: ["perfil-nome"]
-updatedAt: 2026-12-18
+updatedAt: 2026-12-28
 ---
 
 Escolha uma nova senha para sua conta.
@@ -23,3 +23,5 @@ No próximo acesso, use a senha nova.
 **Se precisar de ajuda**
 
 Se as senhas não coincidirem, digite a nova senha nos dois campos novamente.
+
+Se aparecer que a senha pode já ter sido trocada, não repita a troca. Aguarde alguns minutos e entre com a senha nova. Se ela não funcionar, use a anterior.

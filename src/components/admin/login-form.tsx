@@ -2,9 +2,14 @@
 
 import { useActionState } from "react";
 import { login } from "@/app/admin/actions";
+import { exclusive } from "@/lib/session-recovery";
 
-export function LoginForm() {
-  const [state, action, pending] = useActionState(login, { error: "" });
+export function LoginForm({ notice }: { notice?: string }) {
+  // Espera uma renovação em curso em outra aba, para que ela não substitua os cookies deste login.
+  const [state, action, pending] = useActionState(
+    (previous: { error: string }, data: FormData) => exclusive(() => login(previous, data)),
+    { error: "" },
+  );
 
   return (
     <form action={action} className="login-form" autoComplete="on">
@@ -13,6 +18,10 @@ export function LoginForm() {
       {state.error ? (
         <p className="login-error" role="alert">
           {state.error}
+        </p>
+      ) : notice ? (
+        <p className="login-error" role="status">
+          {notice}
         </p>
       ) : null}
       <div className="login-field">

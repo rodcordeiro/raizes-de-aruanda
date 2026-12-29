@@ -2,7 +2,7 @@
 
 [Regras, histórias e aceite](../../../docs/specs/SPEC-080.md) · [Contrato da API](../../../api/docs/specs/SPEC-080-API.md) · [SPEC-079-WEB](SPEC-079-WEB.md) · [ADR de RBAC](../adr/0001-rbac-integrity.md) · [ADR de sessões](../../../api/docs/adr/0001-cadastro-unificado-sessoes-redis.md) · [Design system](../../../docs/design-system/Guidelines.md)
 
-**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). Implementação e validação integrada pendentes.
+**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). WEB-01 (#116) implementado em branch, sem publicação; ver [Sessão e coordenação entre abas](#web-01--sessão-e-coordenação-entre-abas-116). Implementação e validação integrada pendentes.
 
 ## Grilling SPEC-080 — rodada 1 aprovada (2026-12-17)
 
@@ -102,6 +102,68 @@ Usar a seleção e as projeções da [API](../../../api/docs/specs/SPEC-080-API.
 
 Tratar erros de campo na ficha, recusa de acesso sem expor valores, registro ausente com retorno à lista e conflito de versão com releitura antes de salvar. Em limitação de requisições respeitar o prazo de nova tentativa. Em falha transacional não indicar sucesso. Em perda de resposta de escrita conferir estado antes de reenviar. Preservar apenas entradas autorizadas em memória durante correção.
 
+## WEB-03 — Menu, lista e ficha de filhos (#117)
+
+**Estado:** implementado em branch, sem publicação. Validado com API **simulada** conforme o catálogo `members.md`; falta repetir com a API real.
+
+### Telas
+
+| Rota | Permissão | Papel |
+| --- | --- | --- |
+| `/admin/membros` | `member:read` | Busca, situação e páginas de 25 |
+| `/admin/membros/novo` | mais `member:edit` | Cadastro |
+| `/admin/membros/[id]` | `member:read` | Ficha em seções |
+| `/admin/membros/[id]/editar` | mais `member:edit` | Edição |
+
+A permissão é literal: curinga, lista vazia e permissões indisponíveis não liberam nada. Página e ação conferem no servidor.
+
+### Peças para os próximos tickets
+
+| Peça | Uso |
+| --- | --- |
+| `membros/[id]/sections/` | Uma seção por arquivo, com `Section` e `Facts`. `page.tsx` só as compõe: acrescentar um import e uma linha |
+| `memberAllowed(session, ...slugs)` | Exige `member:read` e os slugs informados |
+| `mutateMember({ path, method, body, idempotencyKey?, permissions })` | Toda gravação em `/members`. Nunca repete nem redireciona. `path` é relativo a `/api/v1/members`; `body` leva a `revision` |
+| `MutationFailure.kind` | `conflict` (409, com `code`), `uncertain` (pode ter gravado), `unavailable`, `expired`, `denied`, `missing`, `invalid` (com `fields`) e `refused` |
+| `readMembersApi(path, parse, ...slugs)` e `orRecover` | Leitura com seleção de campos. `orRecover` só em telas sem rascunho |
+| `parseMember` | Descarta o que não está listado. Campo novo da API precisa entrar nele e em `Member` |
+| `reloadMember(id)` | Relê a ficha após 409 ou resultado incerto, sem sair da página |
+| `ConfirmDialog` | Modal com foco contido, Esc antes do envio e retorno ao acionador |
+| `useDiscardGuard(dirty)` | Aviso de alterações não salvas, extraído da Regência |
+| `MEMBER_STATUS_LABELS` | Rótulos e opções do filtro. Acrescentar as situações de API-10 e API-11 |
+| `tests/support/members.cjs` | API de filhos com estado para testes: `add`, `edit` (outra pessoa), `sent` |
+
+### Comportamento
+
+- **Seleção:** busca, situação e página ficam no `sessionStorage`, associadas ao ID de quem buscou. Nunca vão para a URL. Sair da conta as apaga.
+- **Conflito:** o 409 mantém o rascunho. “Comparar com a versão atual” relê a ficha, atualiza os campos não tocados e mostra os que mudaram nos dois lados. Salvar continua sendo uma ação da pessoa. O PATCH leva só o que mudou.
+- **Criação:** a chave nasce com a página e vale por toda a tentativa. Repetir os mesmos dados devolve o mesmo cadastro; dados diferentes após uma criação já gravada geram aviso, nunca outra pessoa.
+- **Sessão vencida ao salvar:** a tela mantém o rascunho e oferece renovar em outra aba.
+- **Legado:** mostra “Situação não informada” e o que falta. Aceita complementação parcial.
+- **`GET /users`** só lista quem tem usuário de login. A busca de roles continua correta e agora explica isso.
+
+### Hipóteses
+
+- No legado, o que já estava preenchido pode ser corrigido, mas não apagado.
+- A ficha mostra quem conferiu o responsável, pois a API o devolve a quem tem `member:read`.
+
+### Diferenças em relação à prévia do Pencil
+
+- Responsável e emergência têm telefone e WhatsApp separados, e o responsável tem a data de conferência, como no contrato.
+- “Copiar dados do responsável” substitui a caixa “Usar a mesma pessoa”: assim, mudar um contato depois não altera o outro sem aviso.
+- Situação e períodos são seções separadas, sem “Registrado em” e “Detalhe”, que a API não devolve. A seção de acesso só informa se há login.
+- O filtro de hierarquia, os cargos, os guias e as demais ações da prévia pertencem a outros tickets.
+
+### Limites
+
+- A API ainda não informa o motivo de não haver login nem o nome de usuário. Distinguir falta de credenciais, bloqueio, desabilitação e vínculo depende da WEB-05 e da API correspondente.
+- A busca segue no endereço da chamada interna da web para a API, como define o contrato. Os logs de acesso da API e de proxies internos não devem registrar a query.
+- O limite geral da API, 10 requisições em 30 segundos, pode ser atingido ao navegar rápido. A tela informa a espera.
+
+### Testes
+
+`node --test tests/membros.test.cjs`, com o Next real, a API simulada e Edge ou Chrome instalado.
+
 ## Verificação e entrega
 
 Testar pela interface com API integrada e dados sintéticos. Cobrir A01–15 e A33–46 com perfis distintos, menor e responsável, catálogo indisponível, cancelamento sem escrita, data de fim de mês, retorno com prazo zero, CSV multipágina e PDF sem guias. Conferir DOM, respostas, histórico e arquivos quanto a valores ocultos. Simular falha do log e conflito durante o modal. Repetir com teclado e viewport móvel.
@@ -142,6 +204,47 @@ Para retirar o aviso, restaurar o arquivo pendente e publicar novamente.
 - O nome de quem aprovou não é exibido. Se a divulgação do encarregado for exigida, ela deve constar no texto aprovado.
 - O título da página, a descrição para buscadores e os subtítulos “Canal de atendimento” e “Como fazer um pedido” são rótulos de interface. Conferir na aprovação.
 - O link fica ao fim das páginas do catálogo público. Login, administração e definição de senha não o exibem; avaliar no ticket do convite.
+
+## WEB-01 — Sessão e coordenação entre abas (#116)
+
+**Estado:** implementado em branch, sem publicação. Funciona com a API nos modos `legacy` e `redis`. Validado com API **simulada**, sem Redis nem API real.
+
+### Contratos
+
+| Peça | Papel |
+| --- | --- |
+| `GET /admin/session/refresh?next=` | Página de recuperação. Não renova nem apaga cookies |
+| `GET /admin/session/state` | `{ state }`: `active`, `expired`, `missing` ou `unavailable`. Só leitura |
+| `POST /admin/session/state` | Renova. `{ state }`: `renewed` 200, `conflict` 409, `refused` 401, `unavailable` 503. Outra origem: 403 |
+| `src/lib/session-recovery.ts` | Coordenação no navegador: `recoverSession()`, `exclusive()` e `adminTarget()` |
+| `getSession()` | `null` sem access; `{ expired: true, unavailable }` quando não utilizável; senão, a sessão |
+| `readErrorCode(response)` | Lê o `code` da API sem consumir a resposta. `readError` já traduz os códigos de sessão |
+
+- **Sessão inválida e indisponibilidade:** somente 401 significa sessão perdida. 503, 429, 5xx, falha de rede e resposta malformada preservam os cookies e oferecem nova tentativa.
+- **Cookies:** o access vale 1 hora; o refresh, 15 dias no login e 10 na renovação. Só o sucesso da renovação grava cookies e só a saída os apaga. Uma recusa nunca os apaga, pois pode chegar depois de outra aba renovar ou entrar; o próximo login os substitui.
+- **Coordenação:** login, saída e renovação usam a mesma trava (Web Locks). O `BroadcastChannel` transmite só `"renewed"`. Em conflito, a aba relê a sessão por até 10 s e pede login se não houver recuperação.
+- **Sem Web Locks:** a rotação atômica da API decide. No modo legado, a aba perdedora recebe 401 sem `code`; por isso ainda relê a sessão por 3 s antes de pedir login.
+- **Resposta atrasada:** o servidor desiste da API em 8 s e a aba, em 10 s. A resposta de uma requisição abandonada não grava cookies.
+- **Origem:** o host de `Origin` precisa ser o de `X-Forwarded-Host` ou `Host`, a mesma exigência das Server Actions. O proxy precisa preservar um deles.
+- **Saída:** chama `POST /auth/logout`. Com o access vencido, renova antes para poder encerrar a sessão. Os cookies saem sempre; sem confirmação da API, o login avisa que o encerramento não foi confirmado.
+- **Troca de senha:** 503 `access_pending` orienta a não repetir a troca. A reforma do perfil é da WEB-02.
+
+### Testes
+
+`node --test tests/session-refresh.test.cjs` gera o build, sobe o Next de produção com a API simulada e usa Edge ou Chrome instalado (`BROWSER_PATH` para outro caminho). Sem navegador, o grupo das abas é pulado. `tests/support/app.cjs` traz `startApp()` para os próximos tickets: API com estado, falhas, atrasos e rotas extras (`api.routes`).
+
+### Hipóteses
+
+- Com a API fora, sair prioriza limpar o aparelho. A sessão pode continuar aberta no servidor até expirar.
+- Após a recuperação, a aba volta à página em que estava, sem os filtros da URL.
+- O refresh legado vale 10 dias, e o cookie do login, 15. Depois do décimo dia, a renovação é recusada e pede login.
+
+### Limites
+
+- A recuperação, o login e a saída agora dependem de JavaScript.
+- Sem Web Locks, um login simultâneo a uma renovação ainda pode ser sobrescrito dentro dos 10 s.
+- Uma Server Action enviada com a sessão vencida leva à recuperação, e o formulário precisa ser refeito, como antes.
+- Repetir com a API real e Redis antes do corte (API-17).
 
 ## Fora do escopo
 

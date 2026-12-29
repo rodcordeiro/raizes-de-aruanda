@@ -1,0 +1,33 @@
+---
+id: membros-consultar
+title: "Como encontrar um filho e abrir a ficha?"
+description: "Busque por nome ou apelido e confira cadastro, situação, períodos e acesso."
+module: membros
+order: 29
+permissions: ["member:read"]
+keywords: ["filhos","filho da casa","buscar","apelido","nome social","ficha","situação","responsável"]
+related: ["membros-cadastrar","membros-editar"]
+updatedAt: 2026-12-28
+---
+
+Encontre a ficha de um filho da Casa, mesmo que a pessoa não tenha conta de acesso.
+
+Você precisa de permissão para consultar filhos.
+
+1. Abra **Filhos**.
+2. Em **Buscar por nome ou apelido**, digite uma parte do nome. Se quiser, escolha a **Situação**.
+3. Selecione **Filtrar**. Use **Próxima** e **Anterior** para ver outras páginas.
+4. Selecione **Abrir ficha** na linha da pessoa.
+5. Para voltar, use **Voltar à lista**. A busca e a página continuam como estavam.
+
+**Resultado esperado**
+
+A ficha mostra os dados cadastrais, a situação, os períodos na Casa e se há login disponível. O **Número do cadastro** identifica a pessoa e não muda. O nome de usuário é opcional.
+
+**Problemas comuns**
+
+- **Nenhum filho corresponde aos filtros:** confira a grafia ou selecione **Limpar filtros**.
+- **Não foi possível consultar os filhos:** a consulta falhou. Isso não significa que a lista está vazia. Selecione **Tentar de novo**.
+- **Situação não informada ou Cadastro incompleto:** a pessoa já estava registrada antes deste módulo. A ficha mostra o que falta.
+
+A busca fica guardada só na aba aberta e some quando você sai da conta.

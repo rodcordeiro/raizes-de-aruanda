@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { OrixaSequence } from "@/components/admin/orixa-sequence";
+import { DISCARD_MESSAGE, useDiscardGuard } from "@/components/admin/use-discard-guard";
 import type { Regencia, Regente } from "@/lib/types";
 import { changeRegencia } from "./actions";
 
@@ -13,36 +14,6 @@ type Props = {
   occupied?: Pick<Regencia, "id" | "ano">[];
   canEdit: boolean;
 };
-
-const discard = "Descartar as alterações não salvas?";
-
-/** Links normais usam a confirmação nativa. A saída por Server Action exige confirmação própria. */
-function useDiscardGuard(dirty: boolean) {
-  const leaving = useRef(false);
-  useEffect(() => {
-    if (!dirty) return;
-    function beforeUnload(event: BeforeUnloadEvent) {
-      if (leaving.current) return;
-      event.preventDefault();
-      event.returnValue = "";
-    }
-    function logout(event: SubmitEvent) {
-      if (!(event.target instanceof HTMLFormElement) || !event.target.closest(".admin-header")) return;
-      if (window.confirm(discard)) leaving.current = true;
-      else {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }
-    window.addEventListener("beforeunload", beforeUnload);
-    document.addEventListener("submit", logout, true);
-    return () => {
-      window.removeEventListener("beforeunload", beforeUnload);
-      document.removeEventListener("submit", logout, true);
-    };
-  }, [dirty]);
-  return leaving;
-}
 
 /** A sequência pertence somente à regência. O catálogo fornece os nomes atuais. */
 export function RegenciaEditor({ record, removing, lines, maxYear, occupied, canEdit }: Props) {
@@ -113,7 +84,7 @@ export function RegenciaEditor({ record, removing, lines, maxYear, occupied, can
         </div>
         <div className="admin-xire__footer-actions">
           <button type="button" className="admin-btn admin-btn--ghost" onClick={() => {
-            if (dirty && !window.confirm(discard)) return;
+            if (dirty && !window.confirm(DISCARD_MESSAGE)) return;
             leaving.current = true;
             window.location.reload();
           }}>Recarregar</button>

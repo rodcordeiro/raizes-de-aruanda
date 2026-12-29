@@ -48,7 +48,7 @@ export function UserPanel({ roles, help }: { roles: Pick<Role,"id" | "slug" | "n
       </form>
       <p role="status">{pending ? "Aguarde…" : notice}</p>
       {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}
-      {users?.length === 0 && <p role="status">Nenhum usuário encontrado.</p>}
+      {users?.length === 0 && <p role="status">Nenhum usuário encontrado. Só aparecem pessoas com usuário de login.</p>}
       {users?.length === 20 && <p>Mostrando até 20 resultados. Refine a pesquisa para encontrar outros usuários.</p>}
       {users?.map(user => (
         <button key={user.id} className="admin-btn admin-btn--ghost" type="button" disabled={pending}

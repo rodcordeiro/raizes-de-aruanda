@@ -17,7 +17,27 @@ export async function apiFetch(path: string, init: FetchInit = {}) {
   return fetch(`${BASE}${path}`, { ...rest, headers, cache: "no-store" });
 }
 
+// Mensagens próprias: os códigos de sessão da API não são texto para o usuário.
+const SESSION_ERRORS: Record<string, string> = {
+  session_unavailable: "O acesso está temporariamente indisponível. Aguarde um pouco e tente novamente.",
+  access_pending: "Seu acesso está sendo atualizado. Aguarde alguns minutos e tente novamente.",
+  session_invalid: "Sessão encerrada. Entre novamente.",
+};
+
+/** Lê o `code` estável do erro sem consumir a resposta. */
+export async function readErrorCode(response: Response) {
+  try {
+    const { code } = (await response.clone().json()) as { code?: unknown };
+    return typeof code === "string" ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function readError(response: Response) {
+  const known = SESSION_ERRORS[(await readErrorCode(response)) ?? ""];
+  if (known) return known;
+
   try {
     const data = (await response.json()) as { message?: string | string[] };
     if (Array.isArray(data.message)) {

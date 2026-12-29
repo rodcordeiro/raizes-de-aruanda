@@ -34,12 +34,13 @@ cache of that HTTP contract. Column types live in `$db-schema`.
 | Public | Handler `@Public()` skips JWT; other handlers on an `@Auth()` controller need Bearer |
 | Permissions | `@RequirePermissions('resource:action')` — exact slug, all listed, no wildcards; `@RequireAnyPermission(...)` accepts any one listed |
 | Validation | Global `ZodValidationPipe` on Zod DTOs; invalid input → **400** |
-| Exceptions | Nest JSON `{ statusCode, message, error }` |
+| Exceptions | Nest JSON `{ statusCode, message, error }`; coded errors add a stable `code` |
 | Throttle | 10 requests / 30s (`ThrottlerGuard`) → **429** |
 | Timestamps | JSON uses `createdAt` / `updatedAt`, not `created_at` |
 | Secrets | Name env vars (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `ENC_SECRET`); never dump values, passwords or tokens into this skill |
 
-Missing JWT → **401**. Missing permission → **403** `Insufficient permissions`.
+Any Bearer route → **503** `access_pending` while a sensitive change to the user is
+unfinished ([auth.md](references/auth.md)). Missing JWT → **401**. Missing permission → **403** `Insufficient permissions`.
 Catalog writes that fail audit insert → **500** `audit_write_failed` and the
 mutation is rolled back.
 
@@ -50,8 +51,9 @@ DELETE is **200** with an empty body unless the resource file says **204**.
 | Resource | Load when |
 | --- | --- |
 | [health.md](references/health.md) | Liveness and API version, `/api/health` |
-| [auth.md](references/auth.md) | Login, register, refresh, tokens |
+| [auth.md](references/auth.md) | Login, register, refresh, logout, tokens, session modes and error codes |
 | [users.md](references/users.md) | `/users`, `/me`, profile, role assign by slug |
+| [members.md](references/members.md) | `/members`, filhos da Casa: list, record, create, edit, audit, `Idempotency-Key`, revision conflict |
 | [rbac.md](references/rbac.md) | `/rbac`, role CRUD, versioned grant replacement, legacy grants, assign by id |
 | [categories.md](references/categories.md) | `/categories` |
 | [regencias.md](references/regencias.md) | `/regencias`, `/regencias/current`, regência anual |

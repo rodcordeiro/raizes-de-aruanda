@@ -4,6 +4,7 @@ const names: Record<string, string> = {
   "primeiros-passos": "Primeiros passos",
   xire: "Xirê",
   regencias: "Regência do Ano",
+  membros: "Filhos",
   auditoria: "Auditoria",
   catalogo: "Catálogo",
 };

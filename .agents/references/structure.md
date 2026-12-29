@@ -31,6 +31,7 @@ Next.js App Router em `src/`. Cliente HTTP de raizes.api. Sem PHP no tree.
 | `src/app/admin/(panel)/pontos/` | Lista, novo, edição, exclusão |
 | `src/app/admin/(panel)/linhas/` | Idem |
 | `src/app/admin/(panel)/ritmos/` | Idem |
+| `src/app/admin/(panel)/membros/` | Filhos: lista, nova ficha, edição e detalhe; cada seção da ficha em `[id]/sections/` |
 | `src/app/admin/(panel)/auditoria/` | Lista read-only |
 | `src/app/admin/(panel)/perfil/` | Nome e senha |
 | `src/app/admin/actions.ts` | Server actions |
@@ -46,6 +47,9 @@ Next.js App Router em `src/`. Cliente HTTP de raizes.api. Sem PHP no tree.
 | --- | --- |
 | `src/lib/api.ts` | Cliente HTTP |
 | `src/lib/session.ts` | Cookies httpOnly |
+| `src/lib/member-access.ts` | `memberAllowed`: slugs literais de filhos |
+| `src/lib/member-api.ts` | Leitura e gravação de filhos no servidor, com revisão e idempotência |
+| `src/lib/members.ts` | Tipos, textos, validação e comparação de rascunho da ficha |
 | `src/lib/permissions.ts` | `can` / `canReadCatalog` |
 | `src/lib/types.ts` | Tipos e Funções |
 | `src/lib/format.ts` | Paginação, YouTube, letra |

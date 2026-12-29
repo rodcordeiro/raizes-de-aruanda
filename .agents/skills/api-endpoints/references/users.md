@@ -1,6 +1,6 @@
 # Users
 
-Reviewed 2026-10-02 from `users.controller.ts`, `users.service.ts`,
+Reviewed 2026-12-28 (`GET /users` and `username`; the rest on 2026-10-02) from `users.controller.ts`, `users.service.ts`,
 `users.entity.ts`, `update-profile.dto.ts`, `assign-role.dto.ts`,
 `jwt.strategy.ts`.
 
@@ -8,7 +8,8 @@ Controller-wide `@Auth()`. `password` and `refreshToken` are `select: false`
 and are omitted from user JSON. Token issue stays on `POST /auth/login` and
 `POST /auth/refresh`.
 
-**User JSON:** `{ id, name, username, createdAt, updatedAt }`
+**User JSON:** `{ id, name, username, createdAt, updatedAt }`. `username` is always a
+string and is empty when the member has no login (`tb_user.username` NULL).
 
 `GET /users/me` also returns `permissions: string[], permissionsAvailable: boolean`: the stored slug union for that user, the same set as `permissions` on `GET /rbac/users/:id/authorization`. Slugs are not expanded (`ponto:*` stays `ponto:*`). No new slug. With true, an empty list confirms no permissions. False indicates unavailable permissions. Legacy API versions can omit the indicator. List and profile responses omit `permissions`.
 
@@ -16,7 +17,8 @@ and are omitted from user JSON. Token issue stays on `POST /auth/login` and
 
 - **Auth:** Bearer (any authenticated user; no permission slug)
 - **Params / body:** none
-- **200:** `User[]`
+- **200:** `User[]`, only rows with `username`. Members without an account are left out
+  because this route does not require `member:read`; use `/members` for them.
 - **401:** missing/invalid access token
 
 ## GET /api/v1/users/me

@@ -1,0 +1,68 @@
+// Filhos na API simulada, conforme o catálogo api-endpoints/members.md. Dados sintéticos.
+const fail = (status, code, extra) => [status, { statusCode: status, message: code ?? 'fixture', error: 'fixture', ...(code && { code }), ...extra }];
+const digits = value => value?.replace(/[\s().-]/g, '') || null;
+const contact = value => value && { ...value, phone: digits(value.phone), whatsapp: digits(value.whatsapp) };
+
+/** Registra as rotas em `api` e devolve o estado. `edit()` simula a gravação de outra pessoa. */
+function mockMembers(api) {
+  const store = { members: new Map(), sent: [], keys: new Map(), searches: [] };
+  const base = 'GET /api/v1/members';
+
+  function route(member) {
+    const path = `/api/v1/members/${member.id}`;
+    api.routes[`GET ${path}`] = () => [200, member];
+    api.routes[`PATCH ${path}`] = ({ body: { revision, ...changes } }) => {
+      store.sent.push(structuredClone({ revision, ...changes }));
+      if (revision !== member.revision) return fail(409, 'member_revision_conflict');
+      store.edit(member.id, changes);
+      return [200, { id: member.id, revision: member.revision }];
+    };
+  }
+  store.add = values => {
+    const id = Math.max(100, ...store.members.keys()) + 1;
+    const member = {
+      id, revision: 1, name: `Pessoa ${id}`, socialName: null, birthDate: '1990-03-12', phone: '11900000001', whatsapp: null,
+      email: null, joinedOn: null, emergencyContact: { name: 'Bia Exemplo', relationship: 'Irmã', phone: '11900000002', whatsapp: null },
+      guardian: null, age: 36, status: 'ativo', periods: [{ id, startedOn: null, endedOn: null }], access: { loginEnabled: false },
+      registrationIncomplete: false, ...values,
+    };
+    store.members.set(id, member);
+    route(member);
+    return member;
+  };
+  store.edit = (id, changes) => {
+    const member = store.members.get(id);
+    for (const key of ['phone', 'whatsapp']) if (key in changes) changes[key] = digits(changes[key]);
+    if (changes.emergencyContact) changes.emergencyContact = contact(changes.emergencyContact);
+    if (changes.guardian) changes.guardian = { ...contact(changes.guardian), verifiedBy: { id: 1, name: 'Pessoa Sintética' } };
+    Object.assign(member, changes, { revision: member.revision + 1 });
+  };
+
+  api.routes[base] = ({ url }) => {
+    const query = Object.fromEntries(url.searchParams);
+    store.searches.push(query);
+    const term = (query.q ?? '').toLowerCase();
+    const page = Number(query.page), pageSize = Number(query.pageSize);
+    const found = [...store.members.values()]
+      .filter(m => [m.name, m.socialName ?? ''].some(value => value.toLowerCase().includes(term)) && (!query.status || m.status === query.status))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const items = found.slice((page - 1) * pageSize, page * pageSize)
+      .map(({ id, name, socialName, age, status }) => ({ id, name, socialName, age, hierarchy: null, status }));
+    return [200, { items, total: found.length, page, pageSize }];
+  };
+  api.routes['POST /api/v1/members'] = ({ body, headers }) => {
+    const key = headers['idempotency-key'], payload = JSON.stringify(body);
+    if (!/^[\x21-\x7e]{8,255}$/.test(key ?? '')) return fail(400, 'idempotency_key_required');
+    store.sent.push(structuredClone(body));
+    const previous = store.keys.get(key);
+    if (previous) return previous.payload === payload ? [201, previous.result] : fail(409, 'idempotency_key_conflict');
+    const member = store.add({ ...body, phone: digits(body.phone), whatsapp: digits(body.whatsapp) });
+    if (body.guardian) member.guardian.verifiedBy = { id: 1, name: 'Pessoa Sintética' };
+    const result = { id: member.id, revision: 1 };
+    store.keys.set(key, { payload, result });
+    return [201, result];
+  };
+  return store;
+}
+
+module.exports = { mockMembers };

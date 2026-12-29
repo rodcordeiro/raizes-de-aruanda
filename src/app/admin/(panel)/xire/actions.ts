@@ -14,6 +14,7 @@ export async function loadXire() {
 
 export async function saveXire(data: XireSnapshot) {
   const session = await getSession();
+  if (session?.expired && session.unavailable) return { error:"Não foi possível confirmar seu acesso. Tente novamente em instantes." };
   if (!session || session.expired || !("token" in session) || !can(session.permissions,"linha:update")) return { error:"Acesso negado." };
   try {
     const response = await apiFetch("/api/v1/lines/xire",{token:session.token,method:"PUT",body:JSON.stringify(data)});
