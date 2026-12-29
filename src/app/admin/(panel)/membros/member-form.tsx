@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { Tabs } from "@/components/admin/tabs";
 import { useDiscardGuard } from "@/components/admin/use-discard-guard";
 import type { MutationFailure } from "@/lib/member-api";
 import {
-  ageOn, DRAFT_FIELDS, fieldLabel, formatAge, formatDate, isMinor, MEMBERS_PATH, missingLabels, needsGuardian, rebaseDraft,
-  sameDraft, toDraft, validateDraft, type Draft, type DraftDifference, type DraftErrors, type DraftField, type Member,
+  ageOn, DRAFT_FIELDS, fieldLabel, fieldTab, formatAge, formatDate, isMinor, MEMBER_TABS, MEMBERS_PATH, missingLabels, needsGuardian,
+  rebaseDraft, sameDraft, toDraft, validateDraft, type Draft, type DraftDifference, type DraftErrors, type DraftField, type Member,
+  type MemberTab,
 } from "@/lib/members";
 import { createMember, reloadMember, updateMember } from "./actions";
 
@@ -14,6 +16,7 @@ type Props = { today: string } & ({ member: Member; idempotencyKey?: undefined }
 /** Resultado da releitura: a versão atual já é a base do rascunho. */
 type Reread = { member: Member; differences: DraftDifference[] };
 
+const TABS = Object.keys(MEMBER_TABS) as MemberTab[];
 const inputId = (field: DraftField) => `campo-${field.replace(".", "-")}`;
 
 /** Converte os nomes que a API devolve em `fields` para os campos da tela. */
@@ -26,10 +29,11 @@ function apiErrors(fields: string[]): DraftErrors {
   return errors;
 }
 
-/** Cadastro e edição. O rascunho vive só na memória desta tela. */
+/** Cadastro em duas etapas e edição em duas abas, com um só rascunho e um só envio. Ele vive só na memória desta tela. */
 export function MemberForm({ today, member, idempotencyKey }: Props) {
   const [source, setSource] = useState(member);
   const [draft, setDraft] = useState(() => toDraft(member));
+  const [tab, setTab] = useState<MemberTab>("cadastro");
   const [errors, setErrors] = useState<DraftErrors>({});
   const [failure, setFailure] = useState<MutationFailure | null>(null);
   const [reread, setReread] = useState<Reread | null>(null);
@@ -38,7 +42,7 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
   const [discarding, setDiscarding] = useState(false);
   const running = useRef(false);
   const alert = useRef<HTMLDivElement>(null);
-  const focus = useRef<"field" | "alert" | null>(null);
+  const focus = useRef<"field" | "alert" | "step" | null>(null);
 
   const base = toDraft(source);
   const dirty = !sameDraft(base, draft);
@@ -52,6 +56,7 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
   useEffect(() => {
     if (busy || !focus.current) return;
     if (focus.current === "alert") alert.current?.focus();
+    else if (focus.current === "step") document.getElementById("membros-etapa")?.focus();
     else document.getElementById(inputId(listed[0]))?.focus();
     focus.current = null;
   });
@@ -76,7 +81,23 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
 
   function showErrors(found: DraftErrors) {
     setErrors(found);
-    focus.current = Object.keys(found).length ? "field" : "alert";
+    const first = DRAFT_FIELDS.find(field => found[field]);
+    if (first) setTab(fieldTab(first));
+    focus.current = first ? "field" : "alert";
+  }
+
+  function goTo(step: MemberTab) {
+    focus.current = "step";
+    setTab(step);
+  }
+
+  /** Só confere a primeira etapa. Nada é enviado antes da segunda. */
+  function advance() {
+    const found = Object.fromEntries(Object.entries(validateDraft(draft, today))
+      .filter(([field]) => fieldTab(field as DraftField) === "cadastro"));
+    if (Object.keys(found).length) return showErrors(found);
+    setErrors({});
+    goTo("religiao");
   }
 
   const submit = () => run(async () => {
@@ -95,7 +116,7 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
     }
     if (result.ok) {
       leaving.current = true;
-      window.location.replace(`${MEMBERS_PATH}/${result.id}?ok=${source ? "salvo" : "criado"}`);
+      window.location.replace(`${MEMBERS_PATH}/${result.id}?ok=${source ? "salvo" : "criado"}${source && tab !== "cadastro" ? `&aba=${tab}` : ""}`);
       return new Promise<void>(() => {}); // A tela continua bloqueada até a próxima página abrir.
     }
     setFailure(result);
@@ -136,8 +157,73 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
   const validBirth = draft.birthDate !== "" && draft.birthDate >= "1900-01-01" && draft.birthDate <= today;
   const missing = source?.registrationIncomplete ? missingLabels(source) : [];
 
+  const panels: Record<MemberTab, React.ReactNode> = {
+    cadastro: <>
+      <Group title="Dados pessoais">
+        {field("name", { required: true })}
+        {field("socialName", { optional: true })}
+        {field("birthDate", { ...date, required: true, hint: !validBirth ? undefined
+          : `${formatAge(ageOn(draft.birthDate, today))}.${minor ? " Informe também o responsável legal." : ""}` })}
+      </Group>
+      <Group title="Contatos" hint="Informe telefone, WhatsApp ou os dois. Pode ser o mesmo número.">
+        <div className="membros-form__pair">
+          {field("phone", tel)}
+          {field("whatsapp", tel)}
+        </div>
+        {field("email", { type: "email", maxLength: 254, optional: true })}
+      </Group>
+      <Group title="Responsável legal" hint={minor ? "Obrigatório para menores de 18 anos." : undefined}>
+        {minor ? null : (
+          <label className="membros-form__check" htmlFor={inputId("hasGuardian")}>
+            <input id={inputId("hasGuardian")} type="checkbox" checked={draft.hasGuardian !== ""}
+              onChange={event => set("hasGuardian", event.target.checked ? "sim" : "")} />
+            Registrar responsável legal (opcional para adultos)
+          </label>
+        )}
+        {guardian ? <>
+          {field("guardian.name", { required: true })}
+          {field("guardian.relationship", { required: true, maxLength: 100 })}
+          <p className="admin-hint">Informe telefone, WhatsApp ou os dois.</p>
+          <div className="membros-form__pair">
+            {field("guardian.phone", tel)}
+            {field("guardian.whatsapp", tel)}
+          </div>
+          {field("guardian.verifiedOn", { ...date, required: true,
+            hint: "Dia em que a Casa conferiu quem é o responsável. Seu nome fica registrado como conferente. Não guarde cópia de documentos." })}
+        </> : null}
+      </Group>
+      <Group title="Contato de emergência" hint="Pode ser a mesma pessoa do responsável legal.">
+        {guardian && draft["guardian.name"].trim() ? (
+          <button type="button" className="admin-btn admin-btn--ghost membros-form__copy" onClick={() => {
+            setDraft(current => ({
+              ...current,
+              "emergencyContact.name": current["guardian.name"],
+              "emergencyContact.relationship": current["guardian.relationship"],
+              "emergencyContact.phone": current["guardian.phone"],
+              "emergencyContact.whatsapp": current["guardian.whatsapp"],
+            }));
+            setErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith("emergencyContact."))));
+            setNotice("Dados do responsável copiados para o contato de emergência.");
+          }}>Copiar dados do responsável</button>
+        ) : null}
+        {field("emergencyContact.name", { required: true })}
+        {field("emergencyContact.relationship", { required: true, maxLength: 100 })}
+        <p className="admin-hint">Informe telefone, WhatsApp ou os dois.</p>
+        <div className="membros-form__pair">
+          {field("emergencyContact.phone", tel)}
+          {field("emergencyContact.whatsapp", tel)}
+        </div>
+      </Group>
+    </>,
+    religiao: (
+      <Group title="Religião e funções">
+        {field("joinedOn", { ...date, optional: true, hint: "Até hoje." })}
+      </Group>
+    ),
+  };
+
   return (
-    <form className="membros-form" noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
+    <form className="membros-form" noValidate onSubmit={event => { event.preventDefault(); if (!source && tab === "cadastro") advance(); else void submit(); }}>
       <div ref={alert} tabIndex={-1} className="membros-form__messages">
         {failure ? (
           <div className="admin-alert admin-alert--error" role="alert">
@@ -147,8 +233,12 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
         ) : null}
         {listed.length ? (
           <div className="admin-alert admin-alert--error" role="alert">
-            <p>{listed.length === 1 ? "Corrija este campo:" : "Corrija estes campos:"}</p>
-            <ul>{listed.map(name => <li key={name}>{fieldLabel(name)}: {errors[name]}</li>)}</ul>
+            {TABS.map(id => ({ id, fields: listed.filter(name => fieldTab(name) === id) })).filter(({ fields }) => fields.length).map(({ id, fields }) => (
+              <div key={id}>
+                <p>{fields.length === 1 ? "Corrija este campo" : "Corrija estes campos"} na {source ? "aba" : "etapa"} {MEMBER_TABS[id]}:</p>
+                <ul>{fields.map(name => <li key={name}>{fieldLabel(name)}: {errors[name]}</li>)}</ul>
+              </div>
+            ))}
           </div>
         ) : null}
         {reread ? <Comparison reread={reread} saved={!dirty} /> : null}
@@ -159,72 +249,35 @@ export function MemberForm({ today, member, idempotencyKey }: Props) {
       {missing.length && !reread ? (
         <p className="admin-alert">Cadastro incompleto. Falta informar: {missing.join(", ")}. Você pode salvar uma parte agora e completar depois.</p>
       ) : null}
-      <p className="admin-hint">Campos sem a palavra “opcional” são obrigatórios.</p>
+      {source ? <p className="admin-hint">Campos sem a palavra “opcional” são obrigatórios.</p> : <>
+        <ol className="membros-steps">
+          {TABS.map((id, index) => (
+            <li key={id} aria-current={id === tab ? "step" : undefined}><span aria-hidden="true">{index + 1}</span> {MEMBER_TABS[id]}</li>
+          ))}
+        </ol>
+        <p className="admin-hint" id="membros-etapa" tabIndex={-1}>
+          {tab === "cadastro" ? "Etapa 1 de 2. Campos sem a palavra “opcional” são obrigatórios."
+            : "Etapa 2 de 2. Tudo aqui é opcional e pode ser preenchido depois."}
+        </p>
+      </>}
 
       <fieldset className="membros-form__fields" disabled={busy}>
-        <Group title="Dados pessoais">
-          {field("name", { required: true })}
-          {field("socialName", { optional: true })}
-          <div className="membros-form__pair">
-            {field("birthDate", { ...date, required: true, hint: !validBirth ? undefined
-              : `${formatAge(ageOn(draft.birthDate, today))}.${minor ? " Informe também o responsável legal." : ""}` })}
-            {field("joinedOn", { ...date, optional: true, hint: "Até hoje." })}
-          </div>
-        </Group>
-        <Group title="Contatos" hint="Informe telefone, WhatsApp ou os dois. Pode ser o mesmo número.">
-          <div className="membros-form__pair">
-            {field("phone", tel)}
-            {field("whatsapp", tel)}
-          </div>
-          {field("email", { type: "email", maxLength: 254, optional: true })}
-        </Group>
-        <Group title="Responsável legal" hint={minor ? "Obrigatório para menores de 18 anos." : undefined}>
-          {minor ? null : (
-            <label className="membros-form__check" htmlFor={inputId("hasGuardian")}>
-              <input id={inputId("hasGuardian")} type="checkbox" checked={draft.hasGuardian !== ""}
-                onChange={event => set("hasGuardian", event.target.checked ? "sim" : "")} />
-              Registrar responsável legal (opcional para adultos)
-            </label>
-          )}
-          {guardian ? <>
-            {field("guardian.name", { required: true })}
-            {field("guardian.relationship", { required: true, maxLength: 100 })}
-            <p className="admin-hint">Informe telefone, WhatsApp ou os dois.</p>
-            <div className="membros-form__pair">
-              {field("guardian.phone", tel)}
-              {field("guardian.whatsapp", tel)}
-            </div>
-            {field("guardian.verifiedOn", { ...date, required: true,
-              hint: "Dia em que a Casa conferiu quem é o responsável. Seu nome fica registrado como conferente. Não guarde cópia de documentos." })}
-          </> : null}
-        </Group>
-        <Group title="Contato de emergência" hint="Pode ser a mesma pessoa do responsável legal.">
-          {guardian && draft["guardian.name"].trim() ? (
-            <button type="button" className="admin-btn admin-btn--ghost membros-form__copy" onClick={() => {
-              setDraft(current => ({
-                ...current,
-                "emergencyContact.name": current["guardian.name"],
-                "emergencyContact.relationship": current["guardian.relationship"],
-                "emergencyContact.phone": current["guardian.phone"],
-                "emergencyContact.whatsapp": current["guardian.whatsapp"],
-              }));
-              setErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith("emergencyContact."))));
-              setNotice("Dados do responsável copiados para o contato de emergência.");
-            }}>Copiar dados do responsável</button>
-          ) : null}
-          {field("emergencyContact.name", { required: true })}
-          {field("emergencyContact.relationship", { required: true, maxLength: 100 })}
-          <p className="admin-hint">Informe telefone, WhatsApp ou os dois.</p>
-          <div className="membros-form__pair">
-            {field("emergencyContact.phone", tel)}
-            {field("emergencyContact.whatsapp", tel)}
-          </div>
-        </Group>
+        {source ? (
+          <Tabs label="Partes da ficha" active={tab} onChange={setTab} items={TABS.map(id => {
+            const count = listed.filter(name => fieldTab(name) === id).length;
+            return { id, panel: panels[id], label: MEMBER_TABS[id] + (count ? ` · ${count} ${count === 1 ? "erro" : "erros"}` : "") };
+          })} />
+        ) : TABS.map(id => <div key={id} hidden={id !== tab}>{panels[id]}</div>)}
       </fieldset>
 
+      {source ? <p className="admin-hint">Salvar grava as duas abas.</p>
+        : tab === "religiao" ? <p className="admin-hint">Nada foi gravado ainda. O cadastro só é salvo ao selecionar Cadastrar filho.</p> : null}
       <p className="admin-hint" role="status">{busy ? "Aguarde…" : notice || (dirty ? "Alterações não salvas." : "")}</p>
       <div className="admin-form__actions">
-        <button className="admin-btn" type="submit" disabled={busy}>{source ? "Salvar ficha" : "Cadastrar filho"}</button>
+        <button className="admin-btn" type="submit" disabled={busy}>{source ? "Salvar ficha" : tab === "cadastro" ? "Continuar" : "Cadastrar filho"}</button>
+        {!source && tab === "religiao" ? (
+          <button className="admin-btn admin-btn--ghost" type="button" disabled={busy} onClick={() => goTo("cadastro")}>Voltar</button>
+        ) : null}
         <a className="admin-btn admin-btn--ghost" href={source ? `${MEMBERS_PATH}/${source.id}` : MEMBERS_PATH}>Cancelar</a>
       </div>
       <ConfirmDialog open={discarding} title="Descartar o que você digitou?" confirmLabel="Descartar e usar a versão atual"

@@ -2,12 +2,14 @@ import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts } from "@/components/admin/list";
 import { memberAllowed } from "@/lib/member-access";
 import { getMember, memberSession, orRecover } from "@/lib/member-api";
-import { formatAge, MEMBERS_PATH, statusLabel } from "@/lib/members";
+import { formatAge, memberTab, MEMBERS_PATH, missingLabels, statusLabel } from "@/lib/members";
 import { DENIED, MemberFailure } from "../failure";
 import { memberId } from "./member-id";
+import { RecordTabs } from "./record-tabs";
 import { AccessSection } from "./sections/access";
 import { PeriodsSection } from "./sections/periods";
 import { RegistrationSection } from "./sections/registration";
+import { ReligionSection } from "./sections/religion";
 import { StatusSection } from "./sections/status";
 import "../membros.css";
 
@@ -15,10 +17,10 @@ export const metadata = { title: "Ficha do filho — Raízes de Aruanda" };
 
 const SAVED: Record<string, string> = { criado: "Filho cadastrado.", salvo: "Ficha salva." };
 
-/** Cada seção é um componente próprio em `sections/`, com suas permissões e ações. */
+/** Cada seção é um componente próprio em `sections/`, com suas permissões e ações, dentro da sua aba. */
 export default async function FichaPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string }>;
+  searchParams: Promise<{ ok?: string; aba?: string }>;
 }) {
   const id = memberId((await params).id);
   const session = await memberSession();
@@ -27,7 +29,8 @@ export default async function FichaPage({ params, searchParams }: {
   if (!result.ok) return <MemberFailure failure={result} retry={`${MEMBERS_PATH}/${id}`} />;
 
   const member = result.data;
-  const { ok } = await searchParams;
+  const { ok, aba } = await searchParams;
+  const missing = missingLabels(member);
   return (
     <div className="membros">
       <a className="admin-btn admin-btn--ghost membros-back" href={MEMBERS_PATH}>Voltar à lista</a>
@@ -44,10 +47,22 @@ export default async function FichaPage({ params, searchParams }: {
         </div>
       </header>
       <Alerts ok={ok ? SAVED[ok] : undefined} />
-      <RegistrationSection member={member} />
-      <StatusSection member={member} />
-      <PeriodsSection member={member} />
-      <AccessSection member={member} />
+      {member.registrationIncomplete ? (
+        <p className="admin-alert">
+          Cadastro incompleto{missing.length ? <>. Falta informar: {missing.join(", ")}</> : null}. Ele já existia antes deste
+          módulo, e isso não muda o acesso da pessoa.
+        </p>
+      ) : null}
+      <RecordTabs initial={memberTab(aba)}
+        cadastro={<>
+          <RegistrationSection member={member} />
+          <AccessSection member={member} />
+        </>}
+        religiao={<>
+          <ReligionSection member={member} />
+          <StatusSection member={member} />
+          <PeriodsSection member={member} />
+        </>} />
     </div>
   );
 }

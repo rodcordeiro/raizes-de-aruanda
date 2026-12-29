@@ -38,6 +38,11 @@ export type MemberFilters = { q: string; status: string; page: number };
 export const MEMBERS_PATH = "/admin/membros";
 export const MEMBERS_PAGE_SIZE = 25;
 
+/** Abas da ficha e da edição, e etapas do cadastro novo. */
+export const MEMBER_TABS = { cadastro: "Cadastro", religiao: "Religião" } as const;
+export type MemberTab = keyof typeof MEMBER_TABS;
+export const memberTab = (value: unknown): MemberTab => value === "religiao" ? "religiao" : "cadastro";
+
 /** Situações que a API já aceita. API-10 e API-11 acrescentam as demais. */
 export const MEMBER_STATUS_LABELS: Record<string, string> = { ativo: "Ativo" };
 
@@ -75,7 +80,6 @@ const FIELDS = {
   name: "Nome completo",
   socialName: "Apelido ou nome social",
   birthDate: "Data de nascimento",
-  joinedOn: "Data de ingresso",
   phone: "Telefone",
   whatsapp: "WhatsApp",
   email: "E-mail",
@@ -89,6 +93,7 @@ const FIELDS = {
   "emergencyContact.relationship": "Parentesco do contato de emergência",
   "emergencyContact.phone": "Telefone de emergência",
   "emergencyContact.whatsapp": "WhatsApp de emergência",
+  joinedOn: "Data de ingresso",
 } as const;
 
 export type DraftField = keyof typeof FIELDS;
@@ -99,6 +104,7 @@ export type DraftErrors = Partial<Record<DraftField, string>>;
 /** Na ordem em que aparecem na tela, para o foco ir ao primeiro erro. */
 export const DRAFT_FIELDS = Object.keys(FIELDS) as DraftField[];
 export const fieldLabel = (field: DraftField) => FIELDS[field];
+export const fieldTab = (field: DraftField): MemberTab => field === "joinedOn" ? "religiao" : "cadastro";
 
 const GUARDIAN = DRAFT_FIELDS.filter(field => field.startsWith("guardian."));
 const EMERGENCY = DRAFT_FIELDS.filter(field => field.startsWith("emergencyContact."));

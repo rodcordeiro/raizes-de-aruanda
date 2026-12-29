@@ -2,7 +2,7 @@
 
 [Regras, histórias e aceite](../../../docs/specs/004.SPEC-080.md) · [Contrato da API](../../../api/docs/specs/SPEC-080-API.md) · [SPEC-079-WEB](SPEC-079-WEB.md) · [ADR de RBAC](../adr/0001-rbac-integrity.md) · [ADR de sessões](../../../api/docs/adr/0001-cadastro-unificado-sessoes-redis.md) · [Design system](../../../docs/design-system/Guidelines.md)
 
-**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). WEB-01 (#116) e WEB-03 (#117) integrados em `develop`, validados só com API simulada. [Layout em abas e etapas](#layout-aprovado--abas-e-etapas-web-12) aprovado em 29/12/2026 e pendente na WEB-12. Demais implementações e validação integrada pendentes.
+**Estado** — Q1–Q53 das rodadas 1–3 aprovadas. Tickets WEB-01 a WEB-11 publicados (#115–#125). WEB-01 (#116) e WEB-03 (#117) integrados em `develop`, validados só com API simulada. [Layout em abas e etapas](#layout-aprovado--abas-e-etapas-web-12) aprovado em 29/12/2026 e entregue na WEB-12. Demais implementações e validação integrada pendentes.
 
 ## Grilling SPEC-080 — rodada 1 aprovada (2026-12-17)
 
@@ -82,7 +82,7 @@ Usar validação próxima ao campo e resumo de erros com foco no primeiro campo 
 
 ## Layout aprovado — abas e etapas (WEB-12)
 
-**Estado:** layout aprovado pelo mantenedor em 29/12/2026, ainda não implementado. As telas estão na página `Admin · atual` do [Pencil](../design/design.pen), nos quadros `Filhos / …`. O código atual usa seções corridas e formulário único.
+**Estado:** layout aprovado pelo mantenedor em 29/12/2026. A WEB-12 entregou abas e etapas, validadas com API simulada; o conteúdo restante segue a divisão abaixo. As telas estão na página `Admin · atual` do [Pencil](../design/design.pen), nos quadros `Filhos / …`.
 
 O layout organiza a apresentação. Não muda permissões, contratos nem regras das rodadas 1–3.
 
@@ -148,15 +148,15 @@ Tratar erros de campo na ficha, recusa de acesso sem expor valores, registro aus
 
 ## WEB-03 — Menu, lista e ficha de filhos (#117)
 
-**Estado:** integrado em `develop`. Descreve o código atual, anterior ao layout em abas. Validado com API **simulada** conforme o catálogo `members.md`; falta repetir com a API real.
+**Estado:** integrado em `develop`. Validado com API **simulada** conforme o catálogo `members.md`; falta repetir com a API real.
 
 ### Telas
 
 | Rota | Permissão | Papel |
 | --- | --- | --- |
 | `/admin/membros` | `member:read` | Busca, situação e páginas de 25 |
-| `/admin/membros/novo` | mais `member:edit` | Cadastro |
-| `/admin/membros/[id]` | `member:read` | Ficha em seções |
+| `/admin/membros/novo` | mais `member:edit` | Cadastro em duas etapas |
+| `/admin/membros/[id]` | `member:read` | Ficha em abas; `?aba=religiao` abre a segunda |
 | `/admin/membros/[id]/editar` | mais `member:edit` | Edição |
 
 A permissão é literal: curinga, lista vazia e permissões indisponíveis não liberam nada. Página e ação conferem no servidor.
@@ -165,7 +165,9 @@ A permissão é literal: curinga, lista vazia e permissões indisponíveis não 
 
 | Peça | Uso |
 | --- | --- |
-| `membros/[id]/sections/` | Uma seção por arquivo, com `Section` e `Facts`. `page.tsx` só as compõe: acrescentar um import e uma linha. Com a WEB-12, cada seção entra na sua aba |
+| `membros/[id]/sections/` | Uma seção por arquivo, com `Section` e `Facts`. `page.tsx` só as compõe: acrescentar um import e uma linha na aba certa |
+| `Tabs` | Abas acessíveis. Os painéis ficam na página, e o inativo é só ocultado |
+| `fieldTab(field)` | Aba ou etapa de cada campo. Campo novo de Religião precisa entrar aqui, para o erro abrir a aba certa |
 | `memberAllowed(session, ...slugs)` | Exige `member:read` e os slugs informados |
 | `mutateMember({ path, method, body, idempotencyKey?, permissions })` | Toda gravação em `/members`. Nunca repete nem redireciona. `path` é relativo a `/api/v1/members`; `body` leva a `revision` |
 | `MutationFailure.kind` | `conflict` (409, com `code`), `uncertain` (pode ter gravado), `unavailable`, `expired`, `denied`, `missing`, `invalid` (com `fields`) e `refused` |

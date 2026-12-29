@@ -74,7 +74,7 @@ test('a ficha mostra responsável e conferente do menor, e descarta campos fora 
     access: { loginEnabled: true }, guides: [{ name: 'Guia Sigilosa' }],
   });
   const { html, text } = await pageOf(`${HOME}/${id}`);
-  for (const expected of ['Ativo · 14 anos', '14/05/2012', `${id} (não muda)`, 'Rui Exemplo · Pai', 'WhatsApp (11) 90000-0011',
+  for (const expected of ['Ativo · 14 anos', '14/05/2012', `${id} (não muda)`, 'Rui Exemplo Parentesco Pai', 'WhatsApp (11) 90000-0011',
     'Conferido em 31/01/2026 por Conferente Exemplo', 'Desde 01/02/2020, encerrado em 02/03/2021.', 'Desde 03/04/2022, em andamento.', 'Disponível']) {
     assert.ok(text.includes(expected), expected);
   }
@@ -135,6 +135,8 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     return { ...tab, device, sees, click, type, fill, value, text, ready };
   }
   const search = async (tab, term) => { await tab.type('membros-busca', term); await tab.click('Filtrar'); };
+  /** Conclui as duas etapas do cadastro novo. */
+  const register = async tab => { await tab.click('Continuar'); await tab.click('Cadastrar filho'); };
   const adult = { name: 'Dora Exemplo', birthDate: '1998-07-20', phone: '(11) 90000-0100', 'emergencyContact.name': 'Eva Exemplo', 'emergencyContact.relationship': 'Mãe', 'emergencyContact.whatsapp': '11 90000-0101' };
 
   test('busca por apelido, conflito ao salvar mantém o rascunho e a volta traz a lista filtrada', async () => {
@@ -200,17 +202,19 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     const tab = await open(`${HOME}/novo`);
     await tab.fill(adult);
     api.faults[CREATE] = 'lose';
-    await tab.click('Cadastrar filho');
+    await register(tab);
     await tab.sees('não será cadastrada duas vezes');
     assert.equal(await tab.value('name'), 'Dora Exemplo');
     assert.equal(store.members.size, 1);
 
     api.faults = {};
+    await tab.click('Voltar');
     await tab.fill({ name: 'Dora Corrigida' });
-    await tab.click('Cadastrar filho');
+    await register(tab);
     await tab.sees('Uma tentativa anterior já cadastrou esta pessoa');
+    await tab.click('Voltar');
     await tab.fill({ name: 'Dora Exemplo' });
-    await tab.click('Cadastrar filho');
+    await register(tab);
     await tab.sees('Filho cadastrado.');
     assert.equal(store.members.size, 1);
     assert.equal(store.keys.size, 1);
@@ -225,6 +229,8 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     const tab = await open(`${HOME}/novo`);
     await tab.fill(adult);
     api.delays[CREATE] = 500;
+    await tab.click('Continuar');
+    await tab.sees('Etapa 2 de 2');
     await tab.evaluate('(() => { const form = document.querySelector("form.membros-form"); form.requestSubmit(); form.requestSubmit(); })()');
     await tab.sees('Filho cadastrado.');
     assert.equal(api.count(CREATE), 1);
@@ -248,27 +254,27 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
   test('menor exige responsável com conferência, e quem faz 18 anos hoje não', async () => {
     const tab = await open(`${HOME}/novo`);
     const { birthDate, ...rest } = adult;
-    await tab.click('Cadastrar filho');
-    await tab.sees('Corrija estes campos:');
+    await tab.click('Continuar');
+    await tab.sees('Corrija estes campos na etapa Cadastro:');
     assert.equal(await tab.evaluate('document.activeElement.id'), 'campo-name', 'foco no primeiro campo inválido');
     assert.equal(await tab.evaluate('document.getElementById(document.activeElement.getAttribute("aria-describedby")).textContent'), 'Informe o nome completo.');
 
     await tab.fill({ ...rest, birthDate: civil(-18, 1) });
     await tab.sees('17 anos. Informe também o responsável legal.');
-    await tab.click('Cadastrar filho');
+    await tab.click('Continuar');
     await tab.sees('Nome do responsável: Informe o nome.');
     assert.equal(await tab.evaluate('document.activeElement.id'), 'campo-guardian-name');
     await tab.fill({ 'guardian.name': 'Rui Exemplo', 'guardian.relationship': 'Pai', 'guardian.phone': '11900000011' });
-    await tab.click('Cadastrar filho');
+    await tab.click('Continuar');
     await tab.sees('Informe a data em que a Casa conferiu o responsável.');
     await tab.fill({ 'guardian.verifiedOn': civil(0, 1) });
-    await tab.click('Cadastrar filho');
+    await tab.click('Continuar');
     await tab.sees('A data não pode ser futura.');
     assert.equal(store.sent.length, 0, 'nada inválido chega à API');
 
     await tab.fill({ birthDate: civil(-18) });
     await tab.sees('18 anos.');
-    await tab.click('Cadastrar filho');
+    await register(tab);
     await tab.sees('Filho cadastrado.');
     assert.equal(store.sent[0].guardian, undefined, 'dados do responsável não seguem quando ele não se aplica');
     await tab.close();
@@ -279,7 +285,7 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     await tab.fill({ name: 'Caio Exemplo', birthDate: civil(-10), whatsapp: '11900000010',
       'guardian.name': 'Rui Exemplo', 'guardian.relationship': 'Pai', 'guardian.phone': '11900000011', 'guardian.verifiedOn': civil() });
     await tab.click('Copiar dados do responsável');
-    await tab.click('Cadastrar filho');
+    await register(tab);
     await tab.sees('Conferido em');
     const rui = { name: 'Rui Exemplo', relationship: 'Pai', phone: '11900000011', whatsapp: null };
     assert.deepEqual(store.sent[0].emergencyContact, rui);
@@ -321,6 +327,65 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     await tab.click('Salvar ficha');
     await tab.sees('Ficha salva.');
     assert.equal(store.members.get(member).joinedOn, '2001-01-01');
+    await tab.close();
+  });
+
+  test('ficha em abas: teclado, endereço e recarga', async () => {
+    const { id: member } = store.add({ joinedOn: '2015-05-04' });
+    const tab = await open(HOME);
+    await tab.click('Abrir ficha');
+    await tab.sees('Dados pessoais');
+    assert.ok(!(await tab.text()).includes('Data de ingresso'), 'a outra aba fica oculta');
+    await tab.until('!!document.getElementById("aba-cadastro") && Object.keys(document.getElementById("aba-cadastro")).some(key => key.startsWith("__reactProps"))');
+    await tab.evaluate('document.getElementById("aba-cadastro").focus()');
+    await tab.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    await tab.sees('04/05/2015');
+    assert.equal(await tab.evaluate('document.activeElement.id + document.activeElement.getAttribute("aria-selected")'), 'aba-religiaotrue');
+    assert.ok(!(await tab.text()).includes('Dados pessoais'));
+    assert.equal(await tab.evaluate('location.pathname + location.search'), `${HOME}/${member}?aba=religiao`);
+    await tab.evaluate('window.stale = true; location.reload()');
+    await tab.until('!window.stale && document.body?.innerText.includes("04/05/2015")');
+    await tab.close();
+  });
+
+  test('edição em abas: salvar em Religião abre Cadastro no campo inválido, sem perder nada', async () => {
+    const { id: member } = store.add({ name: 'Ana Exemplo' });
+    const tab = await open(`${HOME}/${member}/editar`);
+    await tab.fill({ name: '', birthDate: '', email: 'novo@exemplo.org' });
+    await tab.click('Religião');
+    await tab.fill({ joinedOn: '2015-05-04' });
+    await tab.click('Salvar ficha');
+    await tab.sees('Corrija estes campos na aba Cadastro:');
+    await tab.sees('Cadastro · 2 erros');
+    assert.equal(await tab.evaluate('document.activeElement.id'), 'campo-name');
+    assert.equal(store.sent.length, 0);
+    await tab.fill({ name: 'Ana Corrigida', birthDate: '1990-03-12' });
+    await tab.click('Religião');
+    assert.equal(await tab.value('joinedOn'), '2015-05-04');
+    await tab.click('Salvar ficha');
+    await tab.sees('Ficha salva.');
+    await tab.sees('04/05/2015');
+    assert.deepEqual(store.sent, [{ name: 'Ana Corrigida', email: 'novo@exemplo.org', joinedOn: '2015-05-04', revision: 1 }]);
+    await tab.close();
+  });
+
+  test('cadastro em etapas: ir e voltar mantém os dados e só o fim envia, uma vez', async () => {
+    const tab = await open(`${HOME}/novo`);
+    await tab.fill(adult);
+    await tab.click('Continuar');
+    await tab.sees('Etapa 2 de 2');
+    assert.equal(await tab.evaluate('document.activeElement.id'), 'membros-etapa');
+    await tab.fill({ joinedOn: '2020-02-01' });
+    await tab.click('Voltar');
+    await tab.sees('Etapa 1 de 2');
+    assert.equal(await tab.value('name'), 'Dora Exemplo');
+    await tab.click('Continuar');
+    assert.equal(await tab.value('joinedOn'), '2020-02-01');
+    assert.equal(api.count(CREATE), 0, 'nada é enviado antes do fim');
+    await tab.click('Cadastrar filho');
+    await tab.sees('Filho cadastrado.');
+    assert.equal(api.count(CREATE), 1);
+    assert.equal(store.sent[0].name + store.sent[0].joinedOn, 'Dora Exemplo2020-02-01');
     await tab.close();
   });
 
@@ -397,13 +462,14 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
 
   test('em 370 px nada ultrapassa a largura da tela e os alvos de toque têm 44 px', async () => {
     const { id: member } = store.add({ name: 'Nome Muito Comprido '.repeat(8), email: `${'a'.repeat(80)}@exemplo.org` });
-    for (const path of [HOME, `${HOME}/${member}`, `${HOME}/${member}/editar`]) {
-      const tab = await open(path === `${HOME}/${member}` ? HOME : path);
+    for (const path of [HOME, `${HOME}/${member}`, `${HOME}/${member}?aba=religiao`, `${HOME}/${member}/editar`]) {
+      const record = path.startsWith(`${HOME}/${member}`) && !path.endsWith('/editar');
+      const tab = await open(record ? HOME : path);
       await tab.call('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 1, mobile: true });
-      if (path === `${HOME}/${member}`) await tab.evaluate(`location.assign("${path}")`);
+      if (record) await tab.evaluate(`location.assign("${path}")`);
       await tab.sees('Nome Muito');
       assert.equal(await tab.evaluate('document.documentElement.scrollWidth'), 370, path);
-      assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll("main .admin-btn, main input, main select")]
+      assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll("main .admin-btn, main .admin-tab, main input, main select")]
         .filter(e => e.type !== "checkbox" && e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.outerHTML)`), [], path);
       await tab.close();
     }

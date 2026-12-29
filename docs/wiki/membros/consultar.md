@@ -7,7 +7,7 @@ order: 29
 permissions: ["member:read"]
 keywords: ["filhos","filho da casa","buscar","apelido","nome social","ficha","situação","responsável"]
 related: ["membros-cadastrar","membros-editar"]
-updatedAt: 2026-12-28
+updatedAt: 2026-12-29
 ---
 
 Encontre a ficha de um filho da Casa, mesmo que a pessoa não tenha conta de acesso.
@@ -18,11 +18,12 @@ Você precisa de permissão para consultar filhos.
 2. Em **Buscar por nome ou apelido**, digite uma parte do nome. Se quiser, escolha a **Situação**.
 3. Selecione **Filtrar**. Use **Próxima** e **Anterior** para ver outras páginas.
 4. Selecione **Abrir ficha** na linha da pessoa.
-5. Para voltar, use **Voltar à lista**. A busca e a página continuam como estavam.
+5. Use as abas: **Cadastro** traz dados pessoais, contatos, responsável e acesso; **Religião** traz ingresso, situação e períodos.
+6. Para voltar, use **Voltar à lista**. A busca e a página continuam como estavam.
 
 **Resultado esperado**
 
-A ficha mostra os dados cadastrais, a situação, os períodos na Casa e se há login disponível. O **Número do cadastro** identifica a pessoa e não muda. O nome de usuário é opcional.
+A ficha mostra os dados da pessoa em duas abas. Nome, situação e idade ficam sempre no topo. O **Número do cadastro** identifica a pessoa e não muda. O nome de usuário é opcional.
 
 **Problemas comuns**
 

@@ -38,6 +38,10 @@
   border-top: 1px solid var(--border);
 }
 
+[role="tabpanel"] > .membros-section:first-child {
+  border-top: 0;
+}
+
 .membros-section > * {
   margin: 0;
 }
@@ -76,6 +80,41 @@
   max-width: 48rem;
 }
 
+.membros-steps {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.membros-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+}
+
+.membros-steps span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.membros-steps [aria-current] {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.membros-steps [aria-current] span {
+  border: 2px solid var(--brand);
+}
+
+#membros-etapa:focus,
 .membros-form__messages:focus {
   outline: none;
 }
