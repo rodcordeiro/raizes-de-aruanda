@@ -2,9 +2,11 @@
 
 Reviewed 2026-12-28 from `src/modules/members/controllers/members.controller.ts`,
 `dtos/member.dto.ts`, `services/members.service.ts`, `services/member-mutation.service.ts`,
-`services/member-assignments.service.ts`, `member-lines.ts`,
+`services/member-assignments.service.ts`, `services/member-access.service.ts`,
+`services/member-transitions.service.ts`, `member-transitions.ts`,
+`services/member-exports.service.ts`, `member-csv.ts`, `member-lines.ts`,
 `member-registration.ts`, `member-audit.ts`, `member-errors.ts` and
-`src/modules/idempotency/`. SPEC-080 API-06 and API-07, implemented in a branch, not published.
+`src/modules/idempotency/`. SPEC-080 API-06, API-07, API-09 and API-10, implemented in a branch, not published.
 
 The member is the `tb_user` row and keeps its ID. All routes need Bearer and send
 `Cache-Control: no-store` on success. Permissions are cumulative.
@@ -12,10 +14,13 @@ The member is the `tb_user` row and keeps its ID. All routes need Bearer and sen
 | Method and path | Permissions | Input | Success |
 | --- | --- | --- | --- |
 | `GET /api/v1/members` | `member:read` | query `q`, `status`, `hierarchyId`, `page`, `pageSize` | 200 `{ items: Summary[], total, page, pageSize }` |
+| `GET /api/v1/members/export.csv` | `member:read` + `member:export` | query `q`, `status`, `hierarchyId` | 200 CSV file, see [Export](#csv-export) |
 | `POST /api/v1/members` | `member:read` + `member:edit` | header `Idempotency-Key`, `Registration` | 201 `{ id, revision }` |
 | `GET /api/v1/members/assignment-options` | `member:read` | none | 200 `{ hierarchies: { id, name }[], functions: { id, kind, name }[] }` |
 | `GET /api/v1/members/:id` | `member:read` | id | 200 `Member` |
 | `PATCH /api/v1/members/:id` | `member:read` + `member:edit` | `{ revision, ...changed fields }` | 200 `{ id, revision }` |
+| `POST /api/v1/members/:id/access` | `member:read` + `member:access` | header `Idempotency-Key`, `{ revision, action }` | 200 `{ id, revision, blocked, disabled }` |
+| `POST /api/v1/members/:id/transitions` | `member:read` + `member:status` | header `Idempotency-Key`, `Transition` | 200 `{ id, revision, status, periodId }` |
 | `GET /api/v1/members/:id/audit` | `member:read` + `member:edit` | query `page`, `pageSize` | 200 `{ items: AuditItem[], total, page, pageSize }` |
 
 ## Shapes
@@ -42,25 +47,47 @@ Assignment lists hold up to 100 items. Take the lines from the public `GET /line
 filtering by `categoria.nome` (`Orixá` or `Guia`).
 
 `Member` = the registration fields (null when absent) plus `id`, `revision`, `age`,
-`status` (`ativo` or null), `periods: { id, startedOn, endedOn }[]`, `access: { loginEnabled }`,
+`status` (`ativo`, `licenciado`, `afastado`, `suspenso` or null), `periods: { id, startedOn, endedOn }[]`, `transitions` and `possibleTransitions` (below), `returnEligibility`, `settingsRevision`, `access` (below),
 `hierarchy: { id, name } | null`, `functions: { id, kind, name }[]` (`kind` is `ritual` or
 `administrative`), `coroa` and `ajunto` as `{ id, name }[]`, `registrationIncomplete`, `createdAt`, `updatedAt`. `guardian.verifiedBy` is
 `{ id, name }`, the operator who recorded the check; it is never accepted as input.
 `guides: { name, line: { id, name } }[]` comes only with `member:guides`; otherwise the key is
 absent. Names of lines are always the current ones.
 
+`access` = `{ loginEnabled, hasCredentials, blocked, disabled }`, all boolean. `hasCredentials`:
+username and password exist. `blocked`: manual block. `disabled`: administrative disabling.
+`loginEnabled`: credentials, neither restriction and a `status` that is not `afastado` or `suspenso`. The username is never returned.
+`returnEligibility` is `{ eligibleOn, eligible }` while the member is `afastado` or `suspenso` (always
+six calendar months) or the latest period is closed (the current
+[member settings](member-settings.md), whose revision is `settingsRevision`), otherwise null.
+It is computed on each read. `eligibleOn` is null if it falls after 9999-12-31. `eligible` only means the
+wait is over: nothing is reactivated.
+
+`transitions`, oldest first: `{ id, periodId, action, status, effectiveOn, leaveCategory,
+expectedReturnOn, registeredAt, registeredBy: { id, name } }`. `status` is the one it led to,
+`effectiveOn` the civil date it applies from and `registeredAt` the instant it was recorded.
+The key `leaveCategory` comes only with `member:status`.
+`possibleTransitions` = `{ action, earliestOn }[]`: what the situation allows today, with the smallest
+`effectiveOn` (null: no known limit); the largest is today. Offer only these, and only with
+`member:status`: the list does not depend on who reads.
+
 `AuditItem` = `{ id: string, operation, actor: { id, username }, createdAt, changes }`, newest first.
 A change is `{ field, before, after }`; creation has no `before`. A field the reader
-may not see comes as `{ field, restricted: true }` (`guides` without `member:guides`).
+may not see comes as `{ field, restricted: true }` (`guides` without `member:guides`,
+`leaveCategory` without `member:status`).
 Assignments appear as `hierarchy`, `functions`, `coroa`, `ajunto` and `guides`, with the names
-of that moment: a later rename does not change the trail.
+of that moment: a later rename does not change the trail. Access commands use the
+action as `operation`, with `accessBlocked` or `accessDisabled` as the field. Every transition is
+`transition`, with `status`, `effectiveOn` and, when they apply, `leaveCategory`,
+`expectedReturnOn` and `accessBlocked`.
 
 ## Rules
 
 - "Today" and ages use the civil date in America/Sao_Paulo.
 - Bodies and queries are strict: unknown fields fail with 400, including `status`,
   `username`, `password` and unsupported filters.
-- List: `q` (max 100) searches full or social name literally; `status` accepts `ativo`;
+- List: `q` (max 100) searches full or social name literally; `status` accepts `ativo`, `licenciado`,
+  `afastado` or `suspenso`;
   `pageSize` default 25, max 100; ordered by name, then ID.
 - POST creates an `ativo` member without login and opens the link period, whose start is
   `joinedOn` or null.
@@ -68,21 +95,79 @@ of that moment: a later rename does not change the trail.
   assignment lists are replaced whole, and an empty list clears. A save
   that changes nothing keeps the revision and is not audited.
 - Legacy rows appear with `registrationIncomplete: true` and `status: null`. They accept partial
-  updates; the flag clears when every required field is valid. The status stays null.
+  updates; the flag clears when every required field is valid. The status stays null until
+  `informar_ativo`.
+- `birthDate` and `joinedOn` cannot move past the first transition.
 - `Idempotency-Key`: 8–255 visible ASCII characters, no spaces, valid for 24 hours per author.
   An identical repetition returns the same 201 without a new member or log. A refused
   request leaves the key free, so the corrected form may reuse it.
+
+## Transition command
+
+`Transition` = `{ revision, action, effectiveOn }` plus the fields of the action. Any other field fails.
+
+| `action` | From → to | Extra fields | Login |
+| --- | --- | --- | --- |
+| `informar_ativo` | null (legacy) → `ativo` | | unchanged; opens the period, starting at `joinedOn` or null |
+| `licenciar` | `ativo` → `licenciado` | `leaveCategory` (`profissional` or `saude`), `expectedReturnOn?` | kept |
+| `afastar` / `suspender` | `ativo` → `afastado` / `suspenso` | | ends every session, as `block` does |
+| `reativar` | `licenciado`, `afastado`, `suspenso` → `ativo` | `confirmed: true` | after `afastado` or `suspenso`: allowed again, removing the manual block but not the disabling; old sessions stay ended |
+
+- Everything else is refused, including dismissal and re-entry (API-11). Nothing changes on its own date.
+- `effectiveOn`: up to today, not before birth, joining, the last transition or, after `afastado` or
+  `suspenso`, the date in `returnEligibility.eligibleOn`. A leave may end on any day.
+- `expectedReturnOn` may be in the future, not before `effectiveOn`, and has no effect.
+- Ending a leave keeps a manual block.
+- There is no free text and no correction: a recorded transition is never changed.
+
+## Access command
+
+- `action`: `block`, `unblock`, `disable` or `enable`. Block and disabling are independent of each
+  other and of `status`; the login needs both off. Nothing is deleted and the member stays readable.
+- `block` and `disable` end every session: access and refresh tokens answer **401**
+  `session_invalid` (in legacy mode the refresh may come without `code`), and login gives the same 401 as a wrong password.
+- `unblock` and `enable` only allow a new login. Old tokens never work again.
+- An action already in effect keeps the revision and is not audited. A member without
+  credentials can be blocked in advance.
+- An identical repetition within 24 hours returns the first result, even if the state changed
+  since: read the member again to show the current state.
+
+## CSV export
+
+API-14, implemented in a branch, not published. Same filters, selection and order as the list, with
+every page. `page`, `pageSize` and unknown filters fail with 400.
+
+- UTF-8 with BOM, separator `;`, CRLF, every cell quoted. The first row is
+  `Nome completo`, `Apelido/Nome social`, `Idade`, `Hierarquia`, `Situação`. Absent values are empty;
+  `Situação` uses the API value (`ativo`). An empty selection returns only the header.
+- A cell that a spreadsheet could evaluate gets a leading `'`.
+- Headers: `Content-Type: text/csv; charset=utf-8`,
+  `Content-Disposition: attachment; filename="filhos-YYYY-MM-DD.csv"`,
+  `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`.
+- Above `MEMBER_EXPORT_MAX_ROWS` (default 10000) nothing is delivered: 400
+  `member_export_too_large` with `max`. Ask the user to refine the filters.
+- The delivery is audited before the first byte. If that fails, 500 `audit_write_failed` and no
+  file; the user may try again. Errors are JSON, so check the status before saving the body.
 
 ## Errors
 
 - **400:** Zod failure; `idempotency_key_required`; `member_fields_required` and
   `member_dates_invalid`, both with `fields: string[]`; `member_assignments_invalid` with
-  `fields` naming the inputs with an unknown option or a line of another category.
+  `fields` naming the inputs with an unknown option or a line of another category;
+  `member_transition_date_invalid` with `fields` (`effectiveOn`, `expectedReturnOn`);
+  `member_export_too_large` with `max`.
 - **401 / 403:** missing session / missing any permission, also on repetitions;
   `member_guides_forbidden` when only `member:guides` is missing for `guides`.
 - **404:** `member_not_found`.
 - **409:** `member_revision_conflict` (keep the draft and offer to reload);
-  `idempotency_key_conflict` (same key, different data).
-- **500:** `audit_write_failed`; nothing was saved.
+  `idempotency_key_conflict` (same key, different data);
+  `member_transition_not_allowed` (the situation does not admit the action);
+  `member_return_not_eligible` with `eligibleOn` (the six months are not over);
+  `LAST_ADMIN_PROTECTED` when `block`, `disable`, `afastar` or `suspender` would leave nobody with a usable login and
+  `role:assign` (body `{ code, message }`, as in RBAC). Nothing changes and the sessions stay.
+- **503:** `access_pending` on `block`, `disable`, `afastar` or `suspender`: the restriction **was saved**, the session
+  revocation was not confirmed. The member stays without access until the reconciler finishes. Reload the member.
+- **500:** `audit_write_failed`; nothing was saved. On the same four commands the member's access
+  stays restricted (`access_pending`) until the reconciler releases it.
 
 `GET /api/v1/audit-logs` shows only metadata for `resourceType` `member`: `before` and `after` are null.

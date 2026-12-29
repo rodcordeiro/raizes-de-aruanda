@@ -102,6 +102,22 @@ test('ficha inexistente e API fora têm mensagens próprias', async () => {
   }
 });
 
+test('prazo de retorno exige consulta e member:settings, na tela, no menu da lista e na ação direta', async () => {
+  for (const permissions of [EDITOR, ['member:settings'], ['member:read', 'member:*']]) {
+    api.user.permissions = permissions;
+    assert.match((await pageOf(`${HOME}/prazo`)).text, /Acesso negado/);
+    assert.ok(!(await pageOf(HOME)).html.includes(`${HOME}/prazo`));
+    const device = app.device(api.open());
+    assert.match(await (await device.action(`${HOME}/prazo`, 'saveSettings', [0, 1, 'chave-sintetica'])).text(), /"kind":"denied"/);
+  }
+  assert.equal(api.calls.filter(call => call.route.includes('member-settings')).length, 0);
+  api.user.permissions = ['member:read', 'member:settings'];
+  assert.ok((await pageOf(HOME)).html.includes(`${HOME}/prazo`));
+  assert.match((await pageOf(`${HOME}/prazo`)).html, /value="6"/);
+  api.faults['GET /api/v1/member-settings'] = [500];
+  assert.match((await pageOf(`${HOME}/prazo`)).text, /Não foi possível consultar o prazo agora.*Tentar de novo/);
+});
+
 describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encontrado; informe BROWSER_PATH' }, () => {
   let browser;
   before(async () => { browser = await startBrowser(); }, { timeout: 60000 });
@@ -389,6 +405,50 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
     await tab.close();
   });
 
+  test('prazo de retorno: recusa inválidos, confirma o zero e trata teto, conflito e resposta perdida', async () => {
+    api.user.permissions = ['member:read', 'member:settings'];
+    const tab = await open(`${HOME}/prazo`);
+    for (const value of ['-1', '1,5', '', 'seis']) {
+      await tab.type('prazo-meses', value);
+      await tab.click('Salvar prazo');
+      await tab.sees('Informe um número inteiro de meses, a partir de 0.');
+      assert.equal(await tab.evaluate('document.activeElement.id'), 'prazo-meses');
+    }
+    await tab.type('prazo-meses', '0');
+    await tab.click('Salvar prazo');
+    await tab.sees('De 6 meses para 0 meses.');
+    await tab.sees('o novo ingresso continua obrigatório');
+    await tab.evaluate('[...document.querySelectorAll("dialog[open] button")].find(b => b.textContent.trim() === "Cancelar").click()');
+    assert.equal(store.settingsSent.length, 0, 'sem confirmação nada é enviado');
+
+    await tab.type('prazo-meses', '99999');
+    await tab.click('Salvar prazo');
+    await tab.click('Mudar prazo');
+    await tab.sees('Informe até 90000 meses.');
+
+    store.settings = { returnWaitMonths: 9, revision: 2 };
+    await tab.type('prazo-meses', '0');
+    await tab.click('Salvar prazo');
+    await tab.click('Mudar prazo');
+    await tab.sees('Outra pessoa alterou o prazo');
+    await tab.click('Conferir o prazo atual');
+    await tab.sees('O prazo atual é de 9 meses.');
+    assert.equal(await tab.evaluate('document.getElementById("prazo-meses").value'), '0');
+    assert.equal(store.settings.returnWaitMonths, 9);
+
+    api.faults['PUT /api/v1/member-settings'] = 'lose';
+    await tab.click('Salvar prazo');
+    await tab.sees('De 9 meses para 0 meses.');
+    await tab.click('Mudar prazo');
+    await tab.sees('não foi possível confirmar');
+    api.faults = {};
+    await tab.click('Salvar prazo');
+    await tab.click('Mudar prazo');
+    await tab.sees('Prazo salvo.');
+    assert.deepEqual(store.settings, { returnWaitMonths: 0, revision: 3 }, 'a repetição não grava de novo');
+    await tab.close();
+  });
+
   test('aviso de saída só com alterações, e a seleção some ao sair da conta ou trocar de pessoa', async () => {
     const { id: member } = store.add({ name: 'Ana Exemplo' });
     const tab = await open(`${HOME}/${member}/editar`);
@@ -462,12 +522,13 @@ describe('no navegador', { skip: executable ? false : 'Edge ou Chrome não encon
 
   test('em 370 px nada ultrapassa a largura da tela e os alvos de toque têm 44 px', async () => {
     const { id: member } = store.add({ name: 'Nome Muito Comprido '.repeat(8), email: `${'a'.repeat(80)}@exemplo.org` });
-    for (const path of [HOME, `${HOME}/${member}`, `${HOME}/${member}?aba=religiao`, `${HOME}/${member}/editar`]) {
+    api.user.permissions = [...EDITOR, 'member:settings'];
+    for (const path of [HOME, `${HOME}/prazo`, `${HOME}/${member}`, `${HOME}/${member}?aba=religiao`, `${HOME}/${member}/editar`]) {
       const record = path.startsWith(`${HOME}/${member}`) && !path.endsWith('/editar');
       const tab = await open(record ? HOME : path);
       await tab.call('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 1, mobile: true });
       if (record) await tab.evaluate(`location.assign("${path}")`);
-      await tab.sees('Nome Muito');
+      await tab.sees(path.endsWith('/prazo') ? 'Prazo em meses' : 'Nome Muito');
       assert.equal(await tab.evaluate('document.documentElement.scrollWidth'), 370, path);
       assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll("main .admin-btn, main .admin-tab, main input, main select")]
         .filter(e => e.type !== "checkbox" && e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.outerHTML)`), [], path);
