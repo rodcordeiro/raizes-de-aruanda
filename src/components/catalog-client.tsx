@@ -32,10 +32,16 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
     };
 
     const onOpen = () => setOpen(true);
-    const onClose = () => setOpen(false);
+    // Só devolve o foco se o menu estava aberto; a passagem para desktop não passa por aqui.
+    const onClose = () => {
+      if (document.body.classList.contains("nav-open")) {
+        setOpen(false);
+        openBtn.focus();
+      }
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        onClose();
       }
     };
     const onMedia = () => {
