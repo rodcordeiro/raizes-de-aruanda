@@ -5,10 +5,8 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { useDiscardGuard } from "@/components/admin/use-discard-guard";
 import { attemptKeys } from "@/lib/idempotency";
 import type { MemberSettings, MutationFailure } from "@/lib/member-api";
-import { MEMBERS_PATH } from "@/lib/members";
+import { formatMonths, MEMBERS_PATH } from "@/lib/members";
 import { reloadSettings, saveSettings } from "./actions";
-
-const months = (value: number) => `${value} ${value === 1 ? "mês" : "meses"}`;
 
 /** Prazo geral de retorno. Nada é gravado sem a confirmação do alcance. */
 export function SettingsForm({ settings }: { settings: MemberSettings }) {
@@ -83,8 +81,8 @@ export function SettingsForm({ settings }: { settings: MemberSettings }) {
     setFailure(null);
     setCurrent(result.data);
     setNotice(result.data.returnWaitMonths === value
-      ? `O prazo atual já é de ${months(value)}. Não é preciso salvar de novo.`
-      : `O prazo atual é de ${months(result.data.returnWaitMonths)}. O que você digitou foi mantido: confira e selecione Salvar prazo.`);
+      ? `O prazo atual já é de ${formatMonths(value)}. Não é preciso salvar de novo.`
+      : `O prazo atual é de ${formatMonths(result.data.returnWaitMonths)}. O que você digitou foi mantido: confira e selecione Salvar prazo.`);
   });
 
   return (
@@ -117,7 +115,7 @@ export function SettingsForm({ settings }: { settings: MemberSettings }) {
       </div>
       <ConfirmDialog open={confirming} title="Mudar o prazo de retorno?" confirmLabel="Mudar prazo" pending={busy}
         onClose={() => setConfirming(false)} onConfirm={save}>
-        <p>De {months(current.returnWaitMonths)} para {months(value ?? 0)}. Vale para quem já foi desligado e ainda não voltou. Ninguém é reativado por isso.</p>
+        <p>De {formatMonths(current.returnWaitMonths)} para {formatMonths(value ?? 0)}. Vale para quem já foi desligado e ainda não voltou. Ninguém é reativado por isso.</p>
         {value === 0 ? <p>Sem espera, o novo ingresso continua obrigatório: três giras e aceitação no jogo.</p> : null}
       </ConfirmDialog>
     </form>
