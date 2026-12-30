@@ -7,14 +7,14 @@ order: 29
 permissions: ["member:read"]
 keywords: ["filhos","filho da casa","buscar","apelido","nome social","ficha","situação","responsável","hierarquia","orixá","guias"]
 related: ["membros-cadastrar","membros-editar","membros-alteracoes","membros-acesso","membros-situacao"]
-updatedAt: 2026-12-29
+updatedAt: 2026-12-30
 ---
 
 Encontre a ficha de um filho da Casa, mesmo que a pessoa não tenha conta de acesso.
 
 Você precisa de permissão para consultar filhos.
 
-1. Abra **Filhos**.
+1. No menu, abra a categoria **Membros** e escolha **Filhos**.
 2. Em **Buscar por nome ou apelido**, digite uma parte do nome. Se quiser, escolha a **Situação** e a **Hierarquia**.
 3. Selecione **Filtrar**. Use **Próxima** e **Anterior** para ver outras páginas.
 4. Selecione **Abrir ficha** na linha da pessoa.

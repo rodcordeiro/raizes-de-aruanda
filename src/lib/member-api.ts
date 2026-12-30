@@ -110,6 +110,7 @@ const REFUSALS: Record<string, string> = {
   member_username_taken: "Esse nome de usuário já está reservado. Escolha outro.",
   LAST_ADMIN_PROTECTED: "Esta mudança deixaria a Casa sem administrador com acesso, por isso nada foi feito. Habilite outro administrador e tente de novo.",
   member_transition_not_allowed: "A situação atual não permite esta mudança, e nada foi feito. Ela pode ter mudado desde que você abriu a tela.",
+  member_settings_revision_conflict: "O prazo de retorno da Casa mudou desde que você abriu esta tela, e nada foi feito. O que você digitou continua aqui.",
   member_return_not_eligible: "O prazo de retorno ainda não terminou, e nada foi feito. Confira a data na ficha.",
 };
 

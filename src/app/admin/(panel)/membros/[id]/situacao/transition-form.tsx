@@ -5,7 +5,7 @@ import { useDiscardGuard } from "@/components/admin/use-discard-guard";
 import { attemptKeys } from "@/lib/idempotency";
 import type { MutationFailure, MutationResult } from "@/lib/member-api";
 import {
-  addMonths, FORM_TRANSITIONS, formatDate, LEAVE_LABELS, MEMBERS_PATH, SUSPENSION_MONTHS, statusLabel, transitionDateError,
+  addMonths, FORM_TRANSITIONS, formatDate, formatMonths, LEAVE_LABELS, MEMBERS_PATH, SUSPENSION_MONTHS, statusLabel, transitionDateError,
   type FormTransition, type Member,
 } from "@/lib/members";
 import { commandTransition, reloadMember } from "../../actions";
@@ -24,7 +24,7 @@ const TEXTS: Record<FormTransition, { option: string; submit: string }> = {
 const FIELDS = ["action", "effectiveOn", "leaveCategory", "expectedReturnOn"] as const;
 
 /** Licença, afastamento, suspensão e situação do cadastro legado. Só oferece o que a API permite agora. */
-export function TransitionForm({ id, today, own, initial }: { id: number; today: string; own: boolean; initial: Current }) {
+export function TransitionForm({ id, today, own, returnWaitMonths, initial }: { id: number; today: string; own: boolean; returnWaitMonths: number | null; initial: Current }) {
   const [current, setCurrent] = useState(initial);
   const [draft, setDraft] = useState({ action: "", effectiveOn: today, leaveCategory: "", expectedReturnOn: "" });
   const [errors, setErrors] = useState<Errors>({});
@@ -164,7 +164,13 @@ export function TransitionForm({ id, today, own, initial }: { id: number; today:
           <div role="status" className="membros-form__stack">
             {leave ? <p className="admin-alert">O acesso continua disponível durante a licença. O retorno pode acontecer antes da data prevista.</p> : null}
             {until ? <p className="admin-alert">O retorno só será possível a partir de {formatDate(until)}, seis meses depois da data efetiva. Ele não é automático.</p> : null}
-            {action === "desligar" ? <p className="admin-alert">O período atual será encerrado. Um novo ingresso exige o prazo definido pela Casa, três giras após esse prazo e uma nova aceitação.</p> : null}
+            {action === "desligar" ? <>
+              <p className="admin-alert">
+                {returnWaitMonths === null ? "O retorno depende do prazo definido pela Casa." : `Prazo atual de retorno: ${returnWaitMonths ? formatMonths(returnWaitMonths) : "sem espera"}.`} A
+                data exata aparece na ficha depois do registro. Se o prazo geral mudar, ela também muda.
+              </p>
+              <p className="admin-alert">O período atual será encerrado. Para voltar, será preciso um novo ingresso: três giras depois do prazo e aceitação no jogo.</p>
+            </> : null}
             {restricts ? <p className="admin-alert">
               O login ficará indisponível e todas as sessões abertas serão encerradas, em todos os dispositivos.
               {own ? " Este é o seu próprio cadastro: você sairá do sistema agora." : ""}

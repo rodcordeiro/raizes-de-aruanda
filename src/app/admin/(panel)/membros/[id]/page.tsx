@@ -2,7 +2,7 @@ import { WikiHelp } from "@/components/WikiHelp";
 import { Alerts } from "@/components/admin/list";
 import { memberAllowed } from "@/lib/member-access";
 import { getAssignmentOptions, getMember, memberSession, orRecover } from "@/lib/member-api";
-import { civilToday, FORM_TRANSITIONS, formatAge, memberTab, MEMBERS_PATH, missingLabels, statusLabel } from "@/lib/members";
+import { civilToday, FORM_TRANSITIONS, formatAge, formatDate, memberTab, MEMBERS_PATH, missingLabels, statusLabel } from "@/lib/members";
 import { ExportButton } from "../export-button";
 import { DENIED, MemberFailure } from "../failure";
 import { memberId } from "./member-id";
@@ -83,6 +83,11 @@ export default async function FichaPage({ params, searchParams }: {
         <p className="admin-alert">
           Cadastro incompleto{missing.length ? <>. Falta informar: {missing.join(", ")}</> : null}. Ele já existia antes deste
           módulo, e isso não muda o acesso da pessoa.
+        </p>
+      ) : null}
+      {eligibleOn && !member.returnEligibility?.eligible ? (
+        <p className="admin-alert">
+          Retorno possível a partir de {formatDate(eligibleOn)}. Até lá, {member.status === "desligado" ? "o novo ingresso" : "a reativação"} não está disponível.
         </p>
       ) : null}
       <RecordTabs initial={memberTab(aba)}

@@ -7,10 +7,10 @@ order: 1
 permissions: []
 keywords: [ajuda, aprender, começar]
 related: []
-updatedAt: 2026-12-18
+updatedAt: 2026-12-30
 ---
 
-1. Na área administrativa, abra **Wiki**.
+1. No menu da área administrativa, abra a categoria **Wiki** e escolha **Índice e pesquisa**.
 2. Digite na pesquisa uma palavra sobre a tarefa que quer realizar.
 3. Escolha um dos guias encontrados para ler as instruções.
 

@@ -7,12 +7,12 @@ order: 26
 permissions: ["role:assign"]
 keywords: ["slug","recurso","ação"]
 related: ["roles-gerenciar"]
-updatedAt: 2026-12-22
+updatedAt: 2026-12-30
 ---
 
 O catálogo reúne as ações disponíveis para as roles. Você precisa de acesso à administração de permissões.
 
-1. Abra **Permissões** e use **Pesquisar permissões** para localizar o recurso ou a ação.
+1. No menu, abra a categoria **Usuários** e escolha **Permissões**. Use **Pesquisar permissões** para localizar o recurso ou a ação.
 2. Se a permissão ainda não existe, informe o identificador em **Nova permissão** no formato `recurso:acao`.
 3. Confira a grafia. Não há edição ou exclusão pelo painel.
 4. Selecione **Cadastrar permissão** e confira a mensagem. Limpe a pesquisa se necessário.

@@ -7,7 +7,7 @@ order: 35
 permissions: ["member:read","member:status"]
 keywords: ["licença","afastar","afastamento","suspender","suspensão","situação","saúde","trabalho"]
 related: ["membros-reativar","membros-consultar","membros-acesso"]
-updatedAt: 2026-12-29
+updatedAt: 2026-12-30
 ---
 
 Registre uma mudança na situação de um filho na Casa.
@@ -17,7 +17,7 @@ Você precisa de permissão para consultar filhos e mudar a situação. Antes, e
 - **Licença:** a pessoa se ausenta por trabalho ou tratamento de saúde. O login continua disponível, e ela pode voltar a qualquer momento.
 - **Afastamento** ou **Suspensão:** o retorno só é possível depois de seis meses. O login fica indisponível e todas as sessões são encerradas.
 
-- **Desligamento:** encerra o período atual e as sessões. O novo ingresso exige prazo e nova confirmação.
+- **Desligamento:** encerra o período atual e as sessões. O novo ingresso exige prazo, três giras e aceitação no jogo. A tela mostra o prazo em meses para quem pode consultar esse parâmetro; a data exata aparece na ficha depois do registro.
 
 1. Abra **Filhos**, encontre a pessoa e selecione **Abrir ficha**.
 2. Selecione **Alterar situação**, no topo da ficha.
