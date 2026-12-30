@@ -140,6 +140,8 @@ export function formatAge(age: number) {
 }
 
 /** Formata a data civil sem conversão de fuso. */
+export const formatMonths = (value: number) => `${value} ${value === 1 ? "mês" : "meses"}`;
+
 export function formatDate(date: string) {
   return date.split("-").reverse().join("/");
 }

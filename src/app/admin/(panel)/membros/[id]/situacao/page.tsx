@@ -1,6 +1,6 @@
 import { WikiHelp } from "@/components/WikiHelp";
 import { memberAllowed } from "@/lib/member-access";
-import { getMember, memberSession, orRecover } from "@/lib/member-api";
+import { getMember, getMemberSettings, memberSession, orRecover } from "@/lib/member-api";
 import { civilToday, MEMBERS_PATH, statusLabel } from "@/lib/members";
 import { DENIED, MemberFailure } from "../../failure";
 import { memberId } from "../member-id";
@@ -16,6 +16,9 @@ export default async function AlterarSituacaoPage({ params }: { params: Promise<
   const result = await orRecover(await getMember(id));
   if (!result.ok) return <MemberFailure failure={result} retry={`${MEMBERS_PATH}/${id}/situacao`} />;
   const { name, revision, status, possibleTransitions } = result.data;
+  // Só quem tem `member:settings` lê o prazo. Sem ele, ou se a consulta falhar, a tela explica a regra sem o número.
+  const settings = memberAllowed(session, "member:settings") && possibleTransitions.some(({ action }) => action === "desligar")
+    ? await getMemberSettings() : null;
   return (
     <div className="membros">
       <header className="admin-page-head">
@@ -25,7 +28,8 @@ export default async function AlterarSituacaoPage({ params }: { params: Promise<
         </div>
         <WikiHelp module="membros" guideId="membros-situacao" />
       </header>
-      <TransitionForm id={id} today={civilToday()} own={session.user.id === id} initial={{ revision, status, possibleTransitions }} />
+      <TransitionForm id={id} today={civilToday()} own={session.user.id === id} returnWaitMonths={settings?.ok ? settings.data.returnWaitMonths : null}
+        initial={{ revision, status, possibleTransitions }} />
     </div>
   );
 }

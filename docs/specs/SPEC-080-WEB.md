@@ -285,6 +285,10 @@ Nestes pontos, prevalecem o contrato e o código:
 
 Implementação proposta em branch. Desligamento usa o formulário de situação; novo ingresso abre confirmação na ficha somente se a API retornar a transição e o prazo elegível. Exige três giras, datas e confirmação explícita das atribuições e envia `settingsRevision`. Não altera ficha/período antes do sucesso. Falta validação integrada com API real e revisão de testes legados.
 
+- **Conflito no modal:** o foco vai para a mensagem. “Conferir a situação atual” relê a ficha e atualiza `revision`, `settingsRevision` e a elegibilidade; o digitado permanece e as duas confirmações são refeitas. `member_settings_revision_conflict` cita a mudança do prazo, não outra pessoa.
+- **Antes do prazo:** a ficha avisa acima das abas, com o `eligibleOn` da API.
+- **Prazo no desligamento:** o formulário mostra os meses de `GET /member-settings` a quem tem `member:settings`. A data prevista e os meses para quem só tem `member:status` dependem de a API expor esses dados antes do registro; a web não calcula.
+
 ## WEB-09 — Convites (#124)
 
 Implementação proposta em branch: emissão autorizada na ficha com confirmação de reemissão, link em memória somente durante o modal; página pública sem consulta automática, sem login automático, query removida após leitura, no-store/no-referrer e HTTPS fora do local. A entrega depende do modo Redis e da configuração de logs de proxy/servidor para excluir queries de convite e corpos. Validar essa infraestrutura e casos de resposta perdida com a API real antes do merge.
