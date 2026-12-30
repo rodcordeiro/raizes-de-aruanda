@@ -166,7 +166,7 @@ export function TransitionForm({ id, today, own, returnWaitMonths, initial }: { 
             {until ? <p className="admin-alert">O retorno só será possível a partir de {formatDate(until)}, seis meses depois da data efetiva. Ele não é automático.</p> : null}
             {action === "desligar" ? <>
               <p className="admin-alert">
-                {returnWaitMonths === null ? "O retorno depende do prazo definido pela Casa." : `Prazo atual de retorno: ${formatMonths(returnWaitMonths)}.`} A
+                {returnWaitMonths === null ? "O retorno depende do prazo definido pela Casa." : `Prazo atual de retorno: ${returnWaitMonths ? formatMonths(returnWaitMonths) : "sem espera"}.`} A
                 data exata aparece na ficha depois do registro. Se o prazo geral mudar, ela também muda.
               </p>
               <p className="admin-alert">O período atual será encerrado. Para voltar, será preciso um novo ingresso: três giras depois do prazo e aceitação no jogo.</p>

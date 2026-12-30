@@ -10,15 +10,17 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 
 type Props = { name: string; id: number; revision: number; settingsRevision: number; eligibleOn: string; earliestOn: string; today: string; hierarchy: number | null; assigned: number[]; hierarchies: MemberOption[]; functions: MemberFunction[] };
 /** O que a API disse por último sobre o retorno. `eligible` falso: o novo ingresso deixou de ser possível. */
-type Current = { revision: number; settingsRevision: number; eligibleOn: string; earliestOn: string; eligible: boolean };
+type Current = { revision: number; settingsRevision: number; eligibleOn: string; earliestOn: string; eligible: boolean; hierarchy: number | null; assigned: number[] };
 
-export function ReadmissionForm({ name, id, today, hierarchy, assigned, hierarchies, functions, ...initial }: Props) {
-  const [{ revision, settingsRevision, eligibleOn, earliestOn, eligible }, setCurrent] = useState<Current>({ ...initial, eligible: true });
+const sameIds = (a: number[], b: number[]) => a.length === b.length && a.every(id => b.includes(id));
+
+export function ReadmissionForm({ name, id, today, hierarchies, functions, ...initial }: Props) {
+  const [{ revision, settingsRevision, eligibleOn, earliestOn, eligible, hierarchy, assigned }, setCurrent] = useState<Current>({ ...initial, eligible: true });
   const [firstGiraOn, setFirst] = useState("");
   const [acceptedOn, setAccepted] = useState("");
   const [effectiveOn, setEffective] = useState(today);
-  const [hierarchyId, setHierarchy] = useState(hierarchy);
-  const [functionIds, setFunctions] = useState(assigned);
+  const [hierarchyId, setHierarchy] = useState(initial.hierarchy);
+  const [functionIds, setFunctions] = useState(initial.assigned);
   const [attested, setAttested] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -55,7 +57,10 @@ export function ReadmissionForm({ name, id, today, hierarchy, assigned, hierarch
     setFailure(result); setBusy(false); running.current = false;
   }
 
-  /** Relê prazo e revisões sem fechar o modal. As duas confirmações se referiam à versão anterior e precisam ser refeitas. */
+  /**
+   * Relê a ficha sem fechar o modal. As duas confirmações se referiam à versão anterior e precisam ser refeitas.
+   * A revisão nova libera a gravação: hierarquia ou funções mudadas na ficha substituem a escolha da tela, com aviso, para não serem apagadas.
+   */
   async function refresh() {
     if (running.current) return;
     running.current = true; setBusy(true); setFormError("");
@@ -64,13 +69,25 @@ export function ReadmissionForm({ name, id, today, hierarchy, assigned, hierarch
     if (!result?.ok) {
       setFailure(last => last && { ...last, code: undefined, message: `${result?.message ?? "A conexão falhou."} O que você digitou continua aqui.` });
     } else {
-      const { revision, settingsRevision, possibleTransitions, returnEligibility } = result.data;
+      const { revision, settingsRevision, possibleTransitions, returnEligibility, hierarchy: savedHierarchy, functions: savedFunctions } = result.data;
       const transition = possibleTransitions.find(({ action }) => action === "novo_ingresso");
       const date = returnEligibility?.eligibleOn;
       setFailure(null); setAttested(false); setConfirmed(false);
       if (transition && returnEligibility?.eligible && date && settingsRevision) {
-        setCurrent({ revision, settingsRevision, eligibleOn: date, earliestOn: transition.earliestOn ?? date, eligible: true });
-        setNotice(`Prazo cumprido desde ${formatDate(date)}. O que você digitou foi mantido: confira as datas e as atribuições e marque de novo as duas confirmações.`);
+        const savedId = savedHierarchy?.id ?? null, savedIds = savedFunctions.map(({ id }) => id);
+        const updated: string[] = [];
+        if (savedId !== hierarchy) {
+          setHierarchy(savedId);
+          updated.push(`Hierarquia: ${savedHierarchy?.name ?? "não informada"}.`);
+        }
+        if (!sameIds(savedIds, assigned)) {
+          setFunctions(savedIds);
+          updated.push(`Funções e cargos: ${savedFunctions.map(({ name }) => name).join(", ") || "nenhum"}.`);
+        }
+        setCurrent({ revision, settingsRevision, eligibleOn: date, earliestOn: transition.earliestOn ?? date, eligible: true, hierarchy: savedId, assigned: savedIds });
+        setNotice(updated.length
+          ? `As atribuições mudaram na ficha e foram atualizadas aqui, no lugar do que estava selecionado. ${updated.join(" ")} O restante foi mantido: confira tudo e marque de novo as duas confirmações.`
+          : "A ficha foi conferida. O que você digitou foi mantido: confira as datas e as atribuições e marque de novo as duas confirmações.");
       } else {
         setCurrent(last => ({ ...last, eligible: false }));
         setNotice(date && !returnEligibility?.eligible ? `O prazo atual de retorno só termina em ${formatDate(date)}. Até lá, o novo ingresso não está disponível.`
