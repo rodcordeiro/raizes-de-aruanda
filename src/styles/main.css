@@ -227,7 +227,6 @@ a:focus-visible {
 #main {
   grid-area: content;
   min-width: 0;
-  overflow: auto;
 }
 
 #apresentacao {
@@ -493,6 +492,11 @@ a.xire-name:focus-visible {
   border-color: var(--brand);
   color: var(--brand-contrast);
   font-weight: 600;
+}
+
+/* Âncora: o ponto para abaixo do cabeçalho fixo. */
+.ponto {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .ponto+.ponto {

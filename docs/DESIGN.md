@@ -162,7 +162,7 @@ Breakpoint: `max-width: 768px` = mobile.
 |---|---|---|
 | Shell | header full-bleed + sidebar **240** | header + content; nav = bottom sheet |
 | Linha | nome + chips inline | stacked: hero → chips sticky → pontos |
-| Chips | wrap estático | sticky sob header; scroll-x; `scroll-padding-top: 68` |
+| Chips | wrap estático | sticky sob header; scroll-x; âncora = header + 68 |
 | Pad conteúdo | ~32–40 | 16; pontos 20/16/32 |
 
 ### Named Rules (layout)
@@ -207,7 +207,9 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ### Ritmo chips
 - Desktop: wrap, H32, border, `surfaceMuted`, 14/400.
-- Mobile: sticky top 0 no scrollport `#main`, H44, gap 10, pad 12/16, scroll-x; The Ritmo Chip Rule; bar = 68px → `scroll-padding-top` / `scroll-margin-top` nos pontos.
+- Mobile: sticky em `top: var(--header-height)`; quem rola é a página, `#main` não leva `overflow`. H44, gap 10, pad 12/16, scroll-x; The Ritmo Chip Rule; bar = 68px → `scroll-margin-top` dos pontos = header + 68.
+- Marcado: o ritmo do ponto logo abaixo da barra; no fim da página, o do último ponto. A barra rola na horizontal para mostrar o chip marcado.
+- Desktop: `scroll-margin-top` = header + 16.
 
 ### Ponto
 - `h2.ponto-ritmo` “N| Ritmo”; letra `.ponto-letra` (The Letra Rule).

@@ -84,15 +84,33 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
     const chips = Array.from(document.querySelectorAll<HTMLAnchorElement>(".ritmo-chip"));
     const pontos = Array.from(document.querySelectorAll<HTMLElement>(".ponto"));
     const chipHandlers: Array<[HTMLAnchorElement, (event: Event) => void]> = [];
-    let observer: IntersectionObserver | undefined;
+    const bar = document.getElementById("ritmo-chips");
+    let frame = 0;
+    // Durante a rolagem pedida por um chip ou âncora, vale o ritmo escolhido.
+    let jumping = false;
+    const onJumpEnd = () => {
+      if (jumping) {
+        jumping = false;
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+    const jumpEnds = ["scrollend", "wheel", "touchmove", "keydown", "pointerdown"];
+    let onScroll: (() => void) | undefined;
 
     if (chips.length > 0 && pontos.length > 0) {
       const setActive = (key: string) => {
         chips.forEach((chip) => {
-          chip.classList.toggle("is-active", (chip.getAttribute("data-ritmo") || "") === key);
+          const active = (chip.getAttribute("data-ritmo") || "") === key;
+          if (active && bar && !chip.classList.contains("is-active")) {
+            // No celular a barra rola na horizontal: traz o ritmo marcado para a parte visível.
+            bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+          }
+          chip.classList.toggle("is-active", active);
         });
       };
       const scrollToPoint = (id: string) => {
+        jumping = true;
         document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
       };
 
@@ -126,24 +144,25 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
         }
       }
 
-      if ("IntersectionObserver" in window) {
-        observer = new IntersectionObserver(
-          (entries) => {
-            let visible: string | null = null;
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) {
-                return;
-              }
-              visible = (entry.target as HTMLElement).getAttribute("data-ritmo");
-            });
-            if (visible) {
-              setActive(visible);
-            }
-          },
-          { root: document.getElementById("main"), rootMargin: "-20% 0px -55% 0px", threshold: 0 },
-        );
-        pontos.forEach((ponto) => observer?.observe(ponto));
-      }
+      // Quem rola é a página. Vale o último ponto que já passou da posição de âncora (scroll-margin-top);
+      // no fim da página, o último ponto, que pode não chegar até ela.
+      const markCurrent = () => {
+        frame = 0;
+        if (jumping) {
+          return;
+        }
+        const line = parseFloat(getComputedStyle(pontos[0]).scrollMarginTop) + 48;
+        const atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+        const current = atEnd
+          ? pontos[pontos.length - 1]
+          : pontos.findLast((ponto) => ponto.getBoundingClientRect().top <= line) ?? pontos[0];
+        setActive(current.getAttribute("data-ritmo") || "");
+      };
+      onScroll = () => {
+        frame ||= requestAnimationFrame(markCurrent);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      jumpEnds.forEach((type) => window.addEventListener(type, onJumpEnd, { passive: true }));
     }
 
     return () => {
@@ -154,7 +173,11 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
       media.removeEventListener("change", onMedia);
       filter?.removeEventListener("input", onFilter);
       chipHandlers.forEach(([chip, handler]) => chip.removeEventListener("click", handler));
-      observer?.disconnect();
+      if (onScroll) {
+        window.removeEventListener("scroll", onScroll);
+        jumpEnds.forEach((type) => window.removeEventListener(type, onJumpEnd));
+        cancelAnimationFrame(frame);
+      }
       document.body.classList.remove("nav-open");
     };
   }, [activeKey]);
