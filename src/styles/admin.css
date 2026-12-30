@@ -51,7 +51,9 @@
 .admin-sidebar {
   display: flex;
   flex-direction: column;
-  width: 220px;
+  /* 220px na fonte padrão; acompanha a fonte ampliada para não partir palavras do menu. */
+  width: 13.75rem;
+  max-width: 40vw;
   flex-shrink: 0;
   background: var(--bg);
   border-right: 1px solid var(--border);
@@ -96,7 +98,7 @@
   text-decoration: none;
   font-weight: 600;
   font-size: 0.9375rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .admin-nav__title {
@@ -143,21 +145,16 @@
   text-decoration: none;
 }
 
-/* A barra só existe no item atual: o destaque continua visível sem cor. */
+/* A barra só existe no item atual: o destaque continua visível sem cor. O texto fica em --text pelo contraste. */
 .admin-nav__group[data-current]:not([open]) > .admin-nav__title,
 .admin-nav__link[aria-current="page"] {
   background: var(--active-tint);
-  color: var(--brand);
   border-left: 3px solid var(--brand);
   padding-left: 0.8125rem;
 }
 
 .admin-nav__list .admin-nav__link[aria-current="page"] {
   padding-left: 1.8125rem;
-}
-
-.admin-nav__group[data-current]:not([open]) > .admin-nav__title::after {
-  border-color: var(--brand);
 }
 
 .admin-header__user {
@@ -797,6 +794,7 @@ button.admin-header__logout {
 
   .admin-sidebar {
     width: 100%;
+    max-width: none;
     border-right: 0;
     border-bottom: 1px solid var(--border);
     padding: 0;
