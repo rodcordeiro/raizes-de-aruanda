@@ -296,7 +296,7 @@ button.admin-header__logout {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  background: var(--brand);
+  background: var(--brand-strong);
   color: var(--brand-contrast);
 }
 
@@ -545,7 +545,7 @@ button.admin-header__logout {
   min-height: var(--touch);
   cursor: pointer;
   list-style: none;
-  color: var(--brand);
+  color: var(--brand-strong);
   font-size: 0.875rem;
   font-weight: 600;
 }

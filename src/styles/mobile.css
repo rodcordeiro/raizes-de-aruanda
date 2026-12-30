@@ -240,7 +240,7 @@
   }
 
   .ritmo-chip.is-active {
-    background: var(--brand);
+    background: var(--brand-strong);
     color: var(--brand-contrast);
     border-color: transparent;
   }
