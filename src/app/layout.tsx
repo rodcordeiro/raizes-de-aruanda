@@ -9,7 +9,7 @@ const sourceSans = Source_Sans_3({
   variable: "--font-sans",
 });
 
-export const dynamic = "force-dynamic";
+// Cada área declara o próprio `dynamic`: aqui, "force-dynamic" impediria /convite de ser estática.
 
 // og:title e og:description ficam de fora: o Next os deriva do title/description de cada página.
 export const metadata: Metadata = {

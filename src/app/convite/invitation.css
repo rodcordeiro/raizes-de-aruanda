@@ -1,1 +1,2 @@
 .invitation-fields { display: flex; flex-direction: column; gap: 1.25rem; }
+.invitation-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
