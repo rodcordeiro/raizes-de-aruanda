@@ -1,12 +1,10 @@
 import { Suspense } from "react";
 import { version as webVersion } from "../../../../package.json";
 import { apiFetch } from "@/lib/api";
-import { memberAllowed } from "@/lib/member-access";
-import { rbacLinks } from "@/lib/rbac-access";
+import { adminNavigation } from "@/lib/admin-navigation";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { LogoutForm } from "@/components/admin/logout-form";
-import { can, canReadCatalog } from "@/lib/permissions";
 import { getSession, sessionRecoveryPath } from "@/lib/session";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import "@/styles/admin.css";
 
@@ -26,12 +24,6 @@ async function ApiVersion() {
   return <>indisponível</>;
 }
 
-const LINKS = [
-  { href: "/admin/pontos", label: "Pontos", key: "pontos" },
-  { href: "/admin/linhas", label: "Linhas", key: "linhas" },
-  { href: "/admin/ritmos", label: "Ritmos", key: "ritmos" },
-] as const;
-
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session || session.expired || !("user" in session)) {
@@ -39,9 +31,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const name = session.user.name.trim() || session.user.username;
-  const showCatalog = canReadCatalog(session.permissions);
-  const showAudit = can(session.permissions, "audit:read");
-  const pathname = (await headers()).get("x-pathname") ?? "";
 
   return (
     <div className="admin-body">
@@ -61,35 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </header>
       <div className="admin-layout">
         <aside className="admin-sidebar">
-          <nav className="admin-nav" aria-label="Administração">
-            {showCatalog
-              ? LINKS.map((link) => (
-                  <a className="admin-nav__link" href={link.href} key={link.key} aria-current={pathname.startsWith(link.href) ? "page" : undefined}>
-                    {link.label}
-                  </a>
-                ))
-              : null}
-            {can(session.permissions, "linha:update") ? (
-              <a className="admin-nav__link" href="/admin/xire" aria-current={pathname.startsWith("/admin/xire") ? "page" : undefined}>Xirê</a>
-            ) : null}
-            {session.permissionsAvailable !== false && session.permissions.includes("regencia:read") ? (
-              <a className="admin-nav__link" href="/admin/regencias" aria-current={pathname === "/admin/regencias" ? "page" : undefined}>Regência do Ano</a>
-            ) : null}
-            {memberAllowed(session) ? (
-              <a className="admin-nav__link" href="/admin/membros" aria-current={pathname === "/admin/membros" || pathname.startsWith("/admin/membros/") ? "page" : undefined}>Filhos</a>
-            ) : null}
-            {rbacLinks(session).map(({ href, label }) => (
-              <a className="admin-nav__link" href={href} key={href} aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}>
-                {label}
-              </a>
-            ))}
-            {showAudit ? (
-              <a className="admin-nav__link" href="/admin/auditoria" aria-current={pathname.startsWith("/admin/auditoria") ? "page" : undefined}>
-                Auditoria
-              </a>
-            ) : null}
-            <a className="admin-nav__link" href="/admin/wiki" aria-current={pathname.startsWith("/admin/wiki") ? "page" : undefined}>Wiki</a>
-          </nav>
+          <AdminNav items={adminNavigation(session)} />
           <footer className="admin-versions">
             <span>Web v{webVersion}</span>
             <span aria-hidden="true">|</span>

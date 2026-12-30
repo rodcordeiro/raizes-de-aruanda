@@ -12,12 +12,12 @@ keywords:
   - orixás
 related:
   - regencias-cadastrar
-updatedAt: 2026-12-23
+updatedAt: 2026-12-30
 ---
 
 Você precisa de acesso à consulta de regências.
 
-1. Abra **Regência do Ano** no painel.
+1. No menu, abra a categoria **Ritualística** e escolha **Regência do Ano**.
 2. Localize o ano desejado. Os anos mais recentes aparecem primeiro.
 3. Confira os nomes na ordem registrada. O destaque indica o ano vigente, mesmo quando já existe um cadastro para o próximo ano.
 
