@@ -168,6 +168,12 @@ a:focus-visible {
   color: var(--text-muted);
 }
 
+.nav-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
 .nav-categories,
 .nav-lines {
   list-style: none;

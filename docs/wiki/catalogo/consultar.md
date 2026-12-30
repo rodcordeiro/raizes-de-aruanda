@@ -7,13 +7,14 @@ order: 20
 permissions: []
 keywords: ["música","letra","cantiga"]
 related: ["catalogo-ouvir"]
-updatedAt: 2026-12-18
+updatedAt: 2026-12-30
 ---
 
 Consulte uma linha na página pública.
 
 1. Escolha a linha na lista. No celular, abra o menu de linhas.
-2. Escolha o ritmo no índice e leia a letra junto ao número do ponto.
+2. Se preferir, digite parte do nome em **Buscar linha**. Os acentos não fazem diferença: “oya” encontra Oyá.
+3. Escolha o ritmo no índice e leia a letra junto ao número do ponto.
 
 **Resultado esperado**
 
@@ -21,4 +22,4 @@ Você encontra a letra agrupada pelo ritmo.
 
 **Se precisar de ajuda**
 
-Se não houver pontos nessa linha, escolha outra no menu.
+Se aparecer **Nenhuma linha encontrada.**, apague o texto da busca para ver todas as linhas. Se não houver pontos na linha escolhida, escolha outra no menu.

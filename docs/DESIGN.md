@@ -193,7 +193,8 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 - Sheet header “Linhas” 18/700 + close 44.
 
 ### Filter
-- Search `nav-filter`: H ≥44, radius 8, border; placeholder `muted` “Buscar linha…”.
+- Search `nav-filter`: H ≥44, radius 8, border; placeholder `muted` “Buscar linha…”. A busca ignora acentos.
+- Sem resultado: “Nenhuma linha encontrada.” — `.nav-empty` (`role="status"`), 16/400 `muted`, no lugar da lista.
 
 ### Category / Nav line
 - Category: 13/700 uppercase letter-spacing, color `brand`.

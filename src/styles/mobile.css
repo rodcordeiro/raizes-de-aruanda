@@ -125,6 +125,10 @@
     margin: 0 1rem 0.75rem;
   }
 
+  .nav-empty {
+    padding: 0 1rem;
+  }
+
   .nav-sheet nav {
     padding: 0 1rem;
     overflow: auto;

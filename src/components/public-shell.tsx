@@ -65,6 +65,7 @@ export function PublicShell({
           Buscar linha
         </label>
         <input type="search" id="nav-filter" className="nav-filter" placeholder="Buscar linha…" autoComplete="off" />
+        <p className="nav-empty" id="nav-empty" role="status" />
         <nav>
           <ul className="nav-categories">
             {groups.map((group) => (

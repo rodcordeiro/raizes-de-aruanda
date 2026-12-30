@@ -2,6 +2,11 @@
 
 import { useEffect } from "react";
 
+/** Minúsculas e sem acentos: "oya" encontra "Oyá". */
+function searchKey(text: string) {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+}
+
 export function CatalogClient({ activeKey }: { activeKey: string }) {
   useEffect(() => {
     const media = window.matchMedia("(max-width: 768px)");
@@ -10,6 +15,7 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
     const openBtn = document.getElementById("menu-open");
     const closeBtn = document.getElementById("menu-close");
     const filter = document.getElementById("nav-filter") as HTMLInputElement | null;
+    const empty = document.getElementById("nav-empty");
     if (!sheet || !openBtn) {
       return;
     }
@@ -38,12 +44,13 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
       }
     };
     const onFilter = () => {
-      const query = (filter?.value ?? "").trim().toLocaleLowerCase("pt-BR");
+      const query = searchKey(filter?.value ?? "").trim();
+      let total = 0;
       document.querySelectorAll(".nav-category").forEach((category) => {
         const links = category.querySelectorAll(".nav-line");
         let visible = 0;
         links.forEach((link) => {
-          const name = (link.getAttribute("data-linha") || link.textContent || "").toLocaleLowerCase("pt-BR");
+          const name = searchKey(link.getAttribute("data-linha") || link.textContent || "");
           const match = query === "" || name.includes(query);
           link.classList.toggle("is-hidden", !match);
           if (link.parentElement) {
@@ -54,7 +61,11 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
           }
         });
         category.classList.toggle("is-hidden", visible === 0);
+        total += visible;
       });
+      if (empty) {
+        empty.textContent = query !== "" && total === 0 ? "Nenhuma linha encontrada." : "";
+      }
     };
 
     openBtn.addEventListener("click", onOpen);
