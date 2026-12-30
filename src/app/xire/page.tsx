@@ -12,6 +12,8 @@ export const metadata = publicMetadata({
 
 import { orderedXire } from "@/lib/xire";
 
+export const dynamic = "force-dynamic";
+
 export default async function XirePage() {
   let lines: Line[] = [];
   let participants: Line[] = [];

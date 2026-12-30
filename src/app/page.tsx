@@ -5,6 +5,8 @@ import { getCurrentRegencia, getLines, getPoints } from "@/lib/api";
 import { sameName } from "@/lib/format";
 import { organizationJsonLd, publicMetadata } from "@/lib/metadata";
 
+export const dynamic = "force-dynamic";
+
 type HomeProps = { searchParams: Promise<{ buscar?: string }> };
 
 /** Usa o nome da linha buscada nas tags; sem linha correspondente ou com a API fora, vale o padrão da home. */

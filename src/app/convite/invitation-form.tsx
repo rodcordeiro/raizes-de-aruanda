@@ -38,7 +38,7 @@ export function InvitationForm() {
       <label className="login-field"><span className="login-label">Nova senha</span><input className="login-input" type="password" autoComplete="new-password" maxLength={1024} required disabled={busy} value={password} onChange={e => setPassword(e.target.value)} /></label>
       <label className="login-field"><span className="login-label">Confirme a senha</span><input className="login-input" type="password" autoComplete="new-password" maxLength={1024} required disabled={busy} value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>
       {error && <p className="login-error" role="alert">{error}</p>}
-      <button className="admin-btn" disabled={busy} type="submit">{busy ? "Aguarde…" : "Definir senha"}</button>
-    </form> : <><p role="status">{state === "success" ? "Sua senha foi definida. Entre com seu usuário e a nova senha." : state === "invalid" ? "Este convite não pode mais ser utilizado. Solicite outro à Casa." : "Não foi possível confirmar a definição da senha. Tente entrar com a senha informada; se não conseguir, solicite outro convite à Casa."}</p><a href="/admin/login" className="admin-btn">Ir para o login</a></>}
+      <button className="login-submit" disabled={busy} type="submit">{busy ? "Aguarde…" : "Definir senha"}</button>
+    </form> : <><p role="status">{state === "success" ? "Sua senha foi definida. Entre com seu usuário e a nova senha." : state === "invalid" ? "Este convite não pode mais ser utilizado. Solicite outro à Casa." : "Não foi possível confirmar a definição da senha. Tente entrar com a senha informada; se não conseguir, solicite outro convite à Casa."}</p><a href="/admin/login" className="login-submit invitation-link">Ir para o login</a></>}
   </section></main>;
 }

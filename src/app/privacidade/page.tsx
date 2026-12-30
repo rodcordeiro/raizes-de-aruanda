@@ -5,6 +5,8 @@ import { getLines } from "@/lib/api";
 import { publicMetadata } from "@/lib/metadata";
 import { getPrivacyNotice, PRIVACY_PATH } from "@/lib/privacy-notice";
 
+export const dynamic = "force-dynamic";
+
 export function generateMetadata(): Metadata {
   if (!getPrivacyNotice()) {
     return {};

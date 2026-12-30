@@ -8,6 +8,8 @@ export const metadata = publicMetadata({
   path: "/ordem-ritualistica",
 });
 
+export const dynamic = "force-dynamic";
+
 export default async function OrdemPage() {
   const lines = await getLines();
 
