@@ -61,6 +61,10 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 
 Os guias que indicam por onde entrar em cada área passam a citar a categoria do menu: consulta de pontos, linhas, ritmos, regência e filhos, edição do Xirê, roles, permissões e “Como encontrar ajuda?”. Os guias de cadastro, edição e exclusão continuam válidos, porque partem da tela, cujo nome não mudou. Auditoria permanece como acesso direto. A ajuda contextual abre os mesmos guias. A única captura publicada mostra o formulário de ponto, sem o menu.
 
+## Revisão de 30/12/2026 — catálogo público e Menu no celular
+
+Atualizados: “Como encontrar a letra de um ponto?” (busca sem acentos e aviso de lista vazia), “Como encontrar ajuda?” (botão **Menu** no celular) e “Como consultar as versões do painel e da API?” (posição com o menu fechado). Os demais guias citam as categorias, que são as mesmas depois de tocar em **Menu**. Foco, barra de ritmos e contraste não mudam nenhum passo. A captura do formulário de ponto mostra o verde anterior no botão, sem efeito nas instruções.
+
 ## Publicação e reversão
 
 Concluir os itens humanos acima e validar em ambiente integrado. Publicar a API antes da web. Conferir uma conta sem permissões e outra com acesso ao cadastro. Para reverter guias, recuperar a versão compatível no Git e gerar nova imagem. Se a API voltar ao contrato anterior, a web filtra listas preenchidas e exibe todos os guias em sessões válidas com lista vazia ou ausente. Conferir novamente a visibilidade.
