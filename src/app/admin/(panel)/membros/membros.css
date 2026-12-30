@@ -19,6 +19,17 @@
   min-width: 10rem;
 }
 
+/* Passa para outra linha só quando os campos não cabem nem na largura mínima. */
+@media (min-width: 769px) {
+  .admin-toolbar.membros-filters {
+    flex-wrap: wrap;
+  }
+
+  .membros-filters .membros-filters__search {
+    flex-basis: 10rem;
+  }
+}
+
 .membros-table td {
   overflow-wrap: anywhere;
   vertical-align: middle;

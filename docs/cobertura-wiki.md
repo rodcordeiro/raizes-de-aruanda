@@ -57,6 +57,10 @@ Inventário do checkout web de 18/12/2026. O comparativo de src com origin/main 
 - Em 1280 e 370 px, abertura por teclado, fechamento com Escape, retorno do foco, preservação da letra, validação de campo obrigatório e envio após correção passaram. A gravação foi simulada.
 - API verificada separadamente em Nest/Fastify com JWT real e persistência simulada. A comparação de código com main f7fbd5a e o build remoto da imagem não comprovam a versão em produção.
 
+## Revisão de 30/12/2026 — menu em categorias
+
+Os guias que indicam por onde entrar em cada área passam a citar a categoria do menu: consulta de pontos, linhas, ritmos, regência e filhos, edição do Xirê, roles, permissões e “Como encontrar ajuda?”. Os guias de cadastro, edição e exclusão continuam válidos, porque partem da tela, cujo nome não mudou. Auditoria permanece como acesso direto. A ajuda contextual abre os mesmos guias. A única captura publicada mostra o formulário de ponto, sem o menu.
+
 ## Publicação e reversão
 
 Concluir os itens humanos acima e validar em ambiente integrado. Publicar a API antes da web. Conferir uma conta sem permissões e outra com acesso ao cadastro. Para reverter guias, recuperar a versão compatível no Git e gerar nova imagem. Se a API voltar ao contrato anterior, a web filtra listas preenchidas e exibe todos os guias em sessões válidas com lista vazia ou ausente. Conferir novamente a visibilidade.

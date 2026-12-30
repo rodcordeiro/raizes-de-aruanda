@@ -51,7 +51,9 @@
 .admin-sidebar {
   display: flex;
   flex-direction: column;
-  width: 220px;
+  /* 220px na fonte padrão; acompanha a fonte ampliada para não partir palavras do menu. */
+  width: 13.75rem;
+  max-width: 40vw;
   flex-shrink: 0;
   background: var(--bg);
   border-right: 1px solid var(--border);
@@ -77,28 +79,82 @@
   gap: 0.25rem;
 }
 
+.admin-nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-nav__title,
 .admin-nav__link {
   display: flex;
   align-items: center;
   min-height: var(--touch);
-  padding: 0 0.75rem 0 0.8125rem;
-  border-left: 3px solid transparent;
+  padding: 0.375rem 0.75rem 0.375rem 1rem;
   color: var(--text);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.9375rem;
+  overflow-wrap: break-word;
 }
 
-.admin-nav__link:hover,
+.admin-nav__title {
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-nav__title::-webkit-details-marker {
+  display: none;
+}
+
+.admin-nav__title::after {
+  content: "";
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.25rem;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.admin-nav__group[open] > .admin-nav__title::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.admin-nav__list .admin-nav__link {
+  padding-left: 2rem;
+}
+
+.admin-nav__title:hover,
+.admin-nav__link:hover {
+  background: var(--active-tint);
+  text-decoration: none;
+}
+
+.admin-nav__title:focus-visible,
 .admin-nav__link:focus-visible {
   background: var(--active-tint);
-  outline: none;
+  outline: 2px solid var(--text-muted);
+  outline-offset: -2px;
+  text-decoration: none;
 }
 
+/* A barra só existe no item atual: o destaque continua visível sem cor. O texto fica em --text pelo contraste. */
+.admin-nav__group[data-current]:not([open]) > .admin-nav__title,
 .admin-nav__link[aria-current="page"] {
   background: var(--active-tint);
-  color: var(--brand);
-  border-left-color: var(--brand);
+  border-left: 3px solid var(--brand);
+  padding-left: 0.8125rem;
+}
+
+.admin-nav__list .admin-nav__link[aria-current="page"] {
+  padding-left: 1.8125rem;
 }
 
 .admin-header__user {
@@ -738,33 +794,19 @@ button.admin-header__logout {
 
   .admin-sidebar {
     width: 100%;
+    max-width: none;
     border-right: 0;
     border-bottom: 1px solid var(--border);
     padding: 0;
   }
 
   .admin-nav {
-    flex-direction: row;
-    height: 48px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    gap: 0;
+    padding: 0.5rem 1rem;
   }
 
+  .admin-nav__title,
   .admin-nav__link {
-    flex: 1 0 auto;
-    justify-content: center;
     min-height: 48px;
-    padding: 0 0.75rem;
-    border-left: 0;
-    border-bottom: 3px solid transparent;
-    font-size: 0.8125rem;
-    white-space: nowrap;
-  }
-
-  .admin-nav__link[aria-current="page"] {
-    border-left-color: transparent;
-    border-bottom-color: var(--brand);
   }
 
   .admin-header__name {

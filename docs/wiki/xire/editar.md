@@ -7,14 +7,14 @@ order: 19
 permissions: ["linha:update"]
 keywords: ["orixá","ordem"]
 related: ["catalogo-xire"]
-updatedAt: 2026-12-18
+updatedAt: 2026-12-30
 ---
 
 Ajuste a sequência de saudações.
 
 Para continuar, você precisa de acesso a essa ação na administração.
 
-1. Abra **Xirê**.
+1. No menu, abra a categoria **Ritualística** e escolha **Xirê**.
 2. Para incluir, abra **Adicionar orixá à sequência**, escolha **Orixá disponível**, indique a posição e selecione **Incluir**.
 3. Use **Subir**, **Descer** ou **Remover** para ajustar a lista.
 4. Revise e selecione **Salvar sequência**.
