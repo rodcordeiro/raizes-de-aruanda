@@ -110,8 +110,16 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
         });
       };
       const scrollToPoint = (id: string) => {
-        jumping = true;
-        document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+        const ponto = document.getElementById(id);
+        if (!ponto) {
+          return;
+        }
+        // Com o ponto já no lugar não há rolagem nem scrollend para encerrar a espera.
+        const { scrollHeight, clientHeight } = document.documentElement;
+        const top = window.scrollY + ponto.getBoundingClientRect().top - parseFloat(getComputedStyle(ponto).scrollMarginTop);
+        const target = Math.max(0, Math.min(top, scrollHeight - clientHeight));
+        jumping = Math.abs(target - window.scrollY) >= 1;
+        ponto.scrollIntoView({ block: "start", behavior: "smooth" });
       };
 
       chips.forEach((chip) => {

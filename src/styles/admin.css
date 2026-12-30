@@ -777,7 +777,10 @@ button.admin-header__logout {
     font-size: 1.5rem;
   }
 
+  /* Sem espaço para os 12rem do grupo, perfil e “Sair” descem para uma segunda linha. */
   .admin-header__inner {
+    flex-wrap: wrap;
+    gap: 0 1rem;
     padding: 0 1rem;
   }
 
@@ -838,8 +841,9 @@ button.admin-header__logout {
     outline-offset: -2px;
   }
 
+  /* 5% = 1rem em 320 px; abaixo disso o recuo cede espaço aos rótulos. */
   .admin-nav {
-    padding: 0.5rem 1rem;
+    padding: 0.5rem min(1rem, 5%);
   }
 
   /* display: none também tira os links da ordem de foco. */
@@ -863,6 +867,8 @@ button.admin-header__logout {
   }
 
   .admin-header__user {
+    flex: 1 1 12rem;
+    justify-content: flex-end;
     min-width: 0;
   }
 

@@ -229,6 +229,8 @@ a:focus-visible {
 #main {
   grid-area: content;
   min-width: 0;
+  /* Palavra maior que a tela quebra em vez de alargar a página. */
+  overflow-wrap: anywhere;
 }
 
 #apresentacao {

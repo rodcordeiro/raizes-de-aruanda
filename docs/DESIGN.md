@@ -238,6 +238,7 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ### Admin — Menu no celular
 - Até 768 px, botão “Menu” de largura total abaixo do header: H48, pad 16, gap 12, ícone 20 à esquerda, 15/600 `text`. Aberto: fundo `surfaceMuted`, borda inferior e ícone de fechar.
+- Header: o nome encurta com reticências; sem espaço (320 px com zoom ou fonte a 200%), perfil e “Sair” descem para uma segunda linha.
 - Vem fechado a cada página e, aberto, empurra o conteúdo. As versões ficam visíveis nos dois estados. Desktop: sem botão.
 
 ### Print (`print.css`)
