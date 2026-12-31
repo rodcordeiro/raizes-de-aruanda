@@ -11,7 +11,7 @@ export const metadata = publicMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function OrdemPage() {
-  const lines = await getLines();
+  const lines = await getLines().catch(() => []);
 
   return (
     <PublicShell lines={lines}>
