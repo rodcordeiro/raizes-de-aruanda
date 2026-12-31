@@ -61,11 +61,9 @@ export default async function OrdemPage() {
           </li>
           <li>Cantamos para as yalorixás da casa entrarem.</li>
           <li>Cantamos para os babalorixás da casa entrarem.</li>
-        </ol>
-        <p>
-          <strong>5.</strong> Cantamos para o babalorixá patriarca da casa entrar somente se ele ainda não tiver sido o primeiro a entrar — ou seja, quando a abertura não começou pela saudação ao patriarca.
-        </p>
-        <ol className="ordem-passos" start={6}>
+          <li>
+            Cantamos para o babalorixá patriarca da casa entrar somente se ele ainda não tiver sido o primeiro a entrar — ou seja, quando a abertura não começou pela saudação ao patriarca.
+          </li>
           <li>
             Saudamos a esquerda: as linhas de Exu, Pomba-gira e Exu-mirim, saudadas no início de cada trabalho, nesta ordem:
             <ol>
@@ -100,11 +98,9 @@ export default async function OrdemPage() {
           <li>Saudamos o orixá regente do ano em nossa casa.</li>
           <li>Cantamos para o orixá que será saudado na gira.</li>
           <li>Cantamos para a linha que será saudada na gira.</li>
-        </ol>
-        <p>
-          <strong>13.</strong> <SegundoRegente current={current} lines={lines} />
-        </p>
-        <ol className="ordem-passos" start={14}>
+          <li>
+            <SegundoRegente current={current} lines={lines} />
+          </li>
           <li>Saudamos o fechamento da gira.</li>
           <li>Saudamos o fechamento do couro: o encerramento espiritual dos trabalhos daquela gira.</li>
         </ol>
