@@ -73,6 +73,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Só existe até 768 px. */
+.admin-menu {
+  display: none;
+}
+
 .admin-nav {
   display: flex;
   flex-direction: column;
@@ -291,7 +296,7 @@ button.admin-header__logout {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  background: var(--brand);
+  background: var(--brand-strong);
   color: var(--brand-contrast);
 }
 
@@ -540,7 +545,7 @@ button.admin-header__logout {
   min-height: var(--touch);
   cursor: pointer;
   list-style: none;
-  color: var(--brand);
+  color: var(--brand-strong);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -772,7 +777,10 @@ button.admin-header__logout {
     font-size: 1.5rem;
   }
 
+  /* Sem espaço para os 12rem do grupo, perfil e “Sair” descem para uma segunda linha. */
   .admin-header__inner {
+    flex-wrap: wrap;
+    gap: 0 1rem;
     padding: 0 1rem;
   }
 
@@ -800,8 +808,51 @@ button.admin-header__logout {
     padding: 0;
   }
 
+  .admin-menu {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 1rem;
+    border: 0;
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .admin-menu svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+
+  .admin-menu[aria-expanded="true"] {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-muted);
+  }
+
+  .admin-menu:focus-visible {
+    outline: 2px solid var(--text-muted);
+    outline-offset: -2px;
+  }
+
+  /* 5% = 1rem em 320 px; abaixo disso o recuo cede espaço aos rótulos. */
   .admin-nav {
-    padding: 0.5rem 1rem;
+    padding: 0.5rem min(1rem, 5%);
+  }
+
+  /* display: none também tira os links da ordem de foco. */
+  .admin-nav:not([data-open]) {
+    display: none;
+  }
+
+  .admin-versions {
+    border-top: 1px solid var(--border);
   }
 
   .admin-nav__title,
@@ -809,8 +860,22 @@ button.admin-header__logout {
     min-height: 48px;
   }
 
+  /* O nome encurta com reticências para “Admin” e “Sair” caberem em telas estreitas. */
+  .admin-brand,
+  .admin-header__user form {
+    flex-shrink: 0;
+  }
+
+  .admin-header__user {
+    flex: 1 1 12rem;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
   .admin-header__name {
-    display: inline-flex;
+    display: block;
+    min-width: 0;
+    line-height: var(--touch);
   }
 
   .admin-btn {

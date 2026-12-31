@@ -107,7 +107,7 @@
   font-size: 1rem;
   font-weight: 600;
   color: var(--brand-contrast);
-  background: var(--brand);
+  background: var(--brand-strong);
   cursor: pointer;
 }
 
@@ -139,7 +139,7 @@
   align-items: center;
   justify-content: center;
   min-height: var(--touch);
-  color: var(--brand);
+  color: var(--brand-strong);
   font-weight: 600;
 }
 
