@@ -65,6 +65,10 @@ Os guias que indicam por onde entrar em cada área passam a citar a categoria do
 
 Atualizados: “Como encontrar a letra de um ponto?” (busca sem acentos e aviso de lista vazia), “Como encontrar ajuda?” (botão **Menu** no celular) e “Como consultar as versões do painel e da API?” (posição com o menu fechado). Os demais guias citam as categorias, que são as mesmas depois de tocar em **Menu**. Foco, barra de ritmos e contraste não mudam nenhum passo. A captura do formulário de ponto mostra o verde anterior no botão, sem efeito nas instruções.
 
+## Revisão de 31/12/2026 — Ordem ritualística
+
+O guia “Como consultar a ordem ritualística?” passa a citar os 15 passos, os regentes do ano vigente no passo 13 e o que continua disponível quando o menu de linhas não carrega. O guia da regência do ano continua válido, porque trata da página inicial.
+
 ## Publicação e reversão
 
 Concluir os itens humanos acima e validar em ambiente integrado. Publicar a API antes da web. Conferir uma conta sem permissões e outra com acesso ao cadastro. Para reverter guias, recuperar a versão compatível no Git e gerar nova imagem. Se a API voltar ao contrato anterior, a web filtra listas preenchidas e exibe todos os guias em sessões válidas com lista vazia ou ausente. Conferir novamente a visibilidade.
