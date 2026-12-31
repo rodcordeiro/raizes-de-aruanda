@@ -1,6 +1,8 @@
 import { PublicShell } from "@/components/public-shell";
-import { getLines } from "@/lib/api";
+import { getCurrentRegencia, getLines } from "@/lib/api";
+import { sameName } from "@/lib/format";
 import { publicMetadata } from "@/lib/metadata";
+import type { CurrentRegencia, Line, Regente } from "@/lib/types";
 
 export const metadata = publicMetadata({
   title: "Ordem ritualística",
@@ -8,8 +10,37 @@ export const metadata = publicMetadata({
   path: "/ordem-ritualistica",
 });
 
+export const dynamic = "force-dynamic";
+
+/** Mesma regra da home: só há link quando nome e ID batem com uma única linha do catálogo. */
+function NomeRegente({ regente, lines }: { regente: Regente; lines: Line[] }) {
+  const matches = lines.filter((line) => sameName(line.nome, regente.nome));
+  return matches.length === 1 && matches[0].id === regente.id ? (
+    <a href={`/?buscar=${encodeURIComponent(matches[0].nome)}`} className="brand">{regente.nome}</a>
+  ) : (
+    regente.nome
+  );
+}
+
+/** Cita ano e nomes só com exatamente dois regentes; nos demais casos, inclusive com a API fora, vale a frase geral. */
+function SegundoRegente({ current, lines }: { current: CurrentRegencia | null; lines: Line[] }) {
+  const orixas = current?.regencia?.orixas ?? [];
+  if (current === null || orixas.length !== 2) {
+    return <>Se o ano estiver regido por dois orixás, cantamos também para o segundo orixá regente da casa.</>;
+  }
+
+  return (
+    <>
+      Se o ano estiver regido por dois orixás — como em {current.ano}, com <NomeRegente regente={orixas[0]} lines={lines} /> e <NomeRegente regente={orixas[1]} lines={lines} /> —, cantamos também para o segundo orixá regente da casa.
+    </>
+  );
+}
+
 export default async function OrdemPage() {
-  const lines = await getLines();
+  const [lines, current] = await Promise.all([
+    getLines().catch(() => []),
+    getCurrentRegencia().catch(() => null),
+  ]);
 
   return (
     <PublicShell lines={lines}>
@@ -30,11 +61,9 @@ export default async function OrdemPage() {
           </li>
           <li>Cantamos para as yalorixás da casa entrarem.</li>
           <li>Cantamos para os babalorixás da casa entrarem.</li>
-        </ol>
-        <p>
-          <strong>5.</strong> Cantamos para o babalorixá patriarca da casa entrar somente se ele ainda não tiver sido o primeiro a entrar — ou seja, quando a abertura não começou pela saudação ao patriarca.
-        </p>
-        <ol className="ordem-passos" start={6}>
+          <li>
+            Cantamos para o babalorixá patriarca da casa entrar somente se ele ainda não tiver sido o primeiro a entrar — ou seja, quando a abertura não começou pela saudação ao patriarca.
+          </li>
           <li>
             Saudamos a esquerda: as linhas de Exu, Pomba-gira e Exu-mirim, saudadas no início de cada trabalho, nesta ordem:
             <ol>
@@ -69,11 +98,9 @@ export default async function OrdemPage() {
           <li>Saudamos o orixá regente do ano em nossa casa.</li>
           <li>Cantamos para o orixá que será saudado na gira.</li>
           <li>Cantamos para a linha que será saudada na gira.</li>
-        </ol>
-        <p>
-          <strong>13.</strong> Se o ano estiver regido por dois orixás — como em 2026, com <a href="/?buscar=Omulu" className="brand">Omulu</a> e <a href="/?buscar=Oxum" className="brand">Oxum</a> —, cantamos também para o segundo orixá regente da casa.
-        </p>
-        <ol className="ordem-passos" start={14}>
+          <li>
+            <SegundoRegente current={current} lines={lines} />
+          </li>
           <li>Saudamos o fechamento da gira.</li>
           <li>Saudamos o fechamento do couro: o encerramento espiritual dos trabalhos daquela gira.</li>
         </ol>
