@@ -125,6 +125,10 @@
     margin: 0 1rem 0.75rem;
   }
 
+  .nav-empty {
+    padding: 0 1rem;
+  }
+
   .nav-sheet nav {
     padding: 0 1rem;
     overflow: auto;
@@ -199,13 +203,12 @@
   }
 
   /*
-   * Chips sticky sob o header.
-   * #main é o scrollport (já abaixo do header) → top: 0 equivale a Iris top: 60px
-   * no modelo de body-scroll + header fixo.
+   * Chips sticky sob o header. Quem rola é a página: #main não pode ter overflow,
+   * senão vira o scrollport e a barra some com a rolagem.
    */
   .ritmo-chips {
     position: sticky;
-    top: 0;
+    top: var(--header-height);
     z-index: 30;
     flex-wrap: nowrap;
     gap: 10px;
@@ -237,17 +240,9 @@
   }
 
   .ritmo-chip.is-active {
-    background: var(--brand);
+    background: var(--brand-strong);
     color: var(--brand-contrast);
     border-color: transparent;
-  }
-
-  /*
-   * Altura da barra de chips: 12 + 44 + 12 = 68px.
-   * scroll-padding / scroll-margin evitam que h2.ponto-ritmo fique sob o sticky.
-   */
-  #main {
-    scroll-padding-top: 68px;
   }
 
   #pontos {
@@ -265,7 +260,8 @@
   }
 
   .ponto {
-    scroll-margin-top: 68px;
+    /* Cabeçalho + barra de chips (12 + 44 + 12 = 68px): h2.ponto-ritmo não fica sob o sticky. */
+    scroll-margin-top: calc(var(--header-height) + 68px);
   }
 
   .ponto-ritmo {

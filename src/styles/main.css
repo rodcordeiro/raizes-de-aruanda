@@ -1,5 +1,7 @@
 :root {
   --brand: #77927b;
+  /* Texto normal em verde e fundo sob texto branco normal: 5,44:1 no branco, 4,81:1 em --active-tint. */
+  --brand-strong: #56705a;
   --brand-contrast: #ffffff;
   --bg: #ffffff;
   --text: #111111;
@@ -40,7 +42,7 @@ a {
 }
 
 #main a.brand {
-  color: var(--brand);
+  color: var(--brand-strong);
 }
 
 a:hover,
@@ -168,6 +170,12 @@ a:focus-visible {
   color: var(--text-muted);
 }
 
+.nav-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
 .nav-categories,
 .nav-lines {
   list-style: none;
@@ -186,7 +194,7 @@ a:focus-visible {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--brand);
+  color: var(--brand-strong);
 }
 
 .nav-line {
@@ -209,7 +217,7 @@ a:focus-visible {
 .nav-line.is-active {
   background: var(--active-tint);
   border-left-color: var(--brand);
-  color: var(--brand);
+  color: var(--brand-strong);
   font-weight: 600;
 }
 
@@ -221,7 +229,8 @@ a:focus-visible {
 #main {
   grid-area: content;
   min-width: 0;
-  overflow: auto;
+  /* Palavra maior que a tela quebra em vez de alargar a página. */
+  overflow-wrap: anywhere;
 }
 
 #apresentacao {
@@ -428,7 +437,7 @@ a.xire-name:focus-visible {
   gap: 0.5rem;
   min-height: 2rem;
   width: fit-content;
-  color: var(--brand);
+  color: var(--brand-strong);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
@@ -483,10 +492,15 @@ a.xire-name:focus-visible {
 }
 
 .ritmo-chip.is-active {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
   color: var(--brand-contrast);
   font-weight: 600;
+}
+
+/* Âncora: o ponto para abaixo do cabeçalho fixo. */
+.ponto {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .ponto+.ponto {
@@ -601,7 +615,7 @@ a.xire-name:focus-visible {
   padding: 0 1rem;
   border: 0;
   border-radius: 8px;
-  background: var(--brand);
+  background: var(--brand-strong);
   color: var(--brand-contrast);
   font: inherit;
   font-size: 1rem;

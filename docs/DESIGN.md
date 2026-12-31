@@ -5,6 +5,7 @@ description: >
   Light, flat, leitura de letra em gira — sem dashboard.
 colors:
   brand: "#77927B"
+  brandStrong: "#56705A"
   brandContrast: "#FFFFFF"
   bg: "#FFFFFF"
   text: "#111111"
@@ -38,10 +39,10 @@ components:
     textColor: "{colors.brandContrast}"
   navLineActive:
     backgroundColor: "{colors.activeTint}"
-    textColor: "{colors.brand}"
+    textColor: "{colors.brandStrong}"
     accent: "{colors.brand}"
   ritmoChipActive:
-    backgroundColor: "{colors.brand}"
+    backgroundColor: "{colors.brandStrong}"
     textColor: "{colors.brandContrast}"
   ritmoChipInactiveMobile:
     backgroundColor: "{colors.chipInactive}"
@@ -76,7 +77,8 @@ Paleta light: fundo `bg`, tinta `text`/`muted`, sage `brand` para chrome e estad
 
 ### Primary
 
-- **Brand / sage** (`brand`): header fill, nav active, chips active, hero Linha (mobile), category labels.
+- **Brand / sage** (`brand`): header fill, barra do item ativo, bordas, foco e hero Linha (mobile).
+- **Brand strong** (`brandStrong`): o mesmo sage, mais escuro, para texto normal em verde (links, categorias, linha ativa, playlist) e para fundo sob texto branco normal (chip ativo e botões).
 - **Brand contrast** (`brandContrast`): texto/ícone sobre fill brand.
 
 ### Neutral
@@ -93,6 +95,7 @@ Paleta light: fundo `bg`, tinta `text`/`muted`, sage `brand` para chrome e estad
 | Papel | CSS | Pencil | Hex |
 |---|---|---|---|
 | Brand | `--brand` | `$color.brand` | `#77927B` |
+| Brand em texto e botões | `--brand-strong` | *(ainda sem variável)* | `#56705A` |
 | Sobre brand | `--brand-contrast` | `$color.brandContrast` | `#FFFFFF` |
 | Fundo | `--bg` | `$color.bg` | `#FFFFFF` |
 | Texto | `--text` | `$color.text` | `#111111` |
@@ -124,11 +127,11 @@ O pen.dev não aceita variáveis em largura e altura. Ao mudar uma medida `$spac
 
 ### Named Rules (color)
 
-**The Semantic Color Rule.** `--brand` / `$color.brand` = identidade e estado ativo. Não criar `accent`/`primary` paralelo; não usar hex solto no código novo.
+**The Semantic Color Rule.** `--brand` / `$color.brand` = identidade e estado ativo; `--brand-strong` é a sua variante para texto normal e botões. Não criar `accent`/`primary` paralelo; não usar hex solto no código novo.
 
 **The YouTube Exception Rule.** `--youtube` / `$color.youtube` só no botão play. Fora disso, paleta sage.
 
-**The Contrast Caution Rule.** brand↔branco ~**3.4:1** (falha AA texto normal). Preferir fill brand + `brandContrast`, ou display grande (`linha-nome` mobile). Proibido: brand como texto miúdo sobre `bg` (body, labels pequenos). Category title 13px brand já no limite — não repetir o padrão.
+**The Contrast Caution Rule.** Texto normal precisa de 4,5:1. `--brand` com branco dá **3,40:1** (3,01:1 sobre `activeTint`): só serve para detalhes e texto grande (`linha-nome` mobile, título do header). Para texto normal em verde ou fundo sob texto branco normal, usar `--brand-strong`: **5,44:1** com branco e **4,81:1** sobre `activeTint`. Exceção em aberto: o cabeçalho do admin mantém `--brand` com texto branco normal (3,40:1), à espera de decisão do mantenedor.
 
 ## Typography
 
@@ -141,7 +144,7 @@ O pen.dev não aceita variáveis em largura e altura. Ao mudar uma medida `$spac
 | Linha nome | 32/700 `text` (link brand) | **36/700 brand** | hero mobile |
 | Ponto ritmo (`h2`) | 20/700 | 17/700 | |
 | Chip label | 14/400 | 14/600 | |
-| Category | 13/700 uppercase | idem | brand — Contrast Caution |
+| Category | 13/700 uppercase | idem | `brandStrong` |
 | Empty | letra size + `muted` | idem | |
 
 ### Named Rules (type / domain)
@@ -162,16 +165,16 @@ Breakpoint: `max-width: 768px` = mobile.
 |---|---|---|
 | Shell | header full-bleed + sidebar **240** | header + content; nav = bottom sheet |
 | Linha | nome + chips inline | stacked: hero → chips sticky → pontos |
-| Chips | wrap estático | sticky sob header; scroll-x; `scroll-padding-top: 68` |
+| Chips | wrap estático | sticky sob header; scroll-x; âncora = header + 68 |
 | Pad conteúdo | ~32–40 | 16; pontos 20/16/32 |
 
 ### Named Rules (layout)
 
 **The Linha Hero Rule.** Mobile: nome da Linha = hero (`brand`, 36/700); **não** sticky. Só os chips grudam.
 
-**The Ritmo Chip Rule.** Chip = índice de Ritmo (contagem + nome). Active = fill `brand` + `brandContrast`. Inactive mobile = `chipInactive`/`chipLabel`. Desktop inactive pode usar `surfaceMuted`+border (dualidade intencional).
+**The Ritmo Chip Rule.** Chip = índice de Ritmo (contagem + nome). Active = fill `brandStrong` + `brandContrast`. Inactive mobile = `chipInactive`/`chipLabel`. Desktop inactive pode usar `surfaceMuted`+border (dualidade intencional).
 
-**The Nav Rail Rule.** Linha ativa = `activeTint` + barra 3px `brand` à esquerda + texto brand 600. Categoria (Orixá/Guia/Outros) = uppercase brand. Sem card na nav.
+**The Nav Rail Rule.** Linha ativa = `activeTint` + barra 3px `brand` à esquerda + texto `brandStrong` 600. Categoria (Orixá/Guia/Outros) = uppercase `brandStrong`. Sem card na nav.
 
 **The Touch Rule.** Alvos interativos mobile ≥ `--touch` (44px): menu, close, nav-line, chips.
 
@@ -186,17 +189,18 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ### Nav sheet / sidebar
 - Desktop: fixed 240, `border-right`, pad 24/16, sob header.
-- Mobile: bottom sheet max `min(80vh, 680)`, radius 16 16 0 0, slide `translateY`, shadow.
+- Mobile: bottom sheet max `min(80vh, 680)`, radius 16 16 0 0, slide `translateY`, shadow. Ao fechar por Esc, botão ou fundo, o foco volta ao hamburger.
 
 ### Scrim / handle
 - Scrim full-bleed `scrim`; handle 36×4 r2 `handle`.
 - Sheet header “Linhas” 18/700 + close 44.
 
 ### Filter
-- Search `nav-filter`: H ≥44, radius 8, border; placeholder `muted` “Buscar linha…”.
+- Search `nav-filter`: H ≥44, radius 8, border; placeholder `muted` “Buscar linha…”. A busca ignora acentos.
+- Sem resultado: “Nenhuma linha encontrada.” — `.nav-empty` (`role="status"`), 16/400 `muted`, no lugar da lista.
 
 ### Category / Nav line
-- Category: 13/700 uppercase letter-spacing, color `brand`.
+- Category: 13/700 uppercase letter-spacing, color `brandStrong`.
 - Line: minH 36 web / 44 mobile; active = The Nav Rail Rule.
 
 ### Linha nome
@@ -206,7 +210,9 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ### Ritmo chips
 - Desktop: wrap, H32, border, `surfaceMuted`, 14/400.
-- Mobile: sticky top 0 no scrollport `#main`, H44, gap 10, pad 12/16, scroll-x; The Ritmo Chip Rule; bar = 68px → `scroll-padding-top` / `scroll-margin-top` nos pontos.
+- Mobile: sticky em `top: var(--header-height)`; quem rola é a página, `#main` não leva `overflow`. H44, gap 10, pad 12/16, scroll-x; The Ritmo Chip Rule; bar = 68px → `scroll-margin-top` dos pontos = header + 68.
+- Marcado: o ritmo do ponto logo abaixo da barra; no fim da página, o do último ponto. A barra rola na horizontal para mostrar o chip marcado.
+- Desktop: `scroll-margin-top` = header + 16.
 
 ### Ponto
 - `h2.ponto-ritmo` “N| Ritmo”; letra `.ponto-letra` (The Letra Rule).
@@ -224,8 +230,16 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 - Admin: “Carregando…” — `.admin-empty` (`role="status"`), dentro do chrome do painel.
 
 ### Error
-- Público: “Não foi possível carregar o catálogo.” — `.catalog-error` (`role="alert"`): borda 1px `border`, fundo `surfaceMuted`, texto `text`, radius 8. Botão “Tentar de novo” `.catalog-retry`: fill `brand`, texto `brandContrast`, alvo ≥ `--touch`.
+- Público: “Não foi possível carregar o catálogo.” — `.catalog-error` (`role="alert"`): borda 1px `border`, fundo `surfaceMuted`, texto `text`, radius 8. Botão “Tentar de novo” `.catalog-retry`: fill `brandStrong`, texto `brandContrast`, alvo ≥ `--touch`.
 - Admin: “Não foi possível carregar esta página.” — `.admin-alert.admin-alert--error` + `.admin-btn`. Sem `error.message`, digest ou payload.
+
+### Botões e links em verde (login e admin)
+- `.login-submit` e `.admin-btn`: fill `brandStrong`, texto `brandContrast`. `.login-link` e `.admin-help__summary`: texto `brandStrong`. Contorno de foco em `brand`.
+
+### Admin — Menu no celular
+- Até 768 px, botão “Menu” de largura total abaixo do header: H48, pad 16, gap 12, ícone 20 à esquerda, 15/600 `text`. Aberto: fundo `surfaceMuted`, borda inferior e ícone de fechar.
+- Header: o nome encurta com reticências; sem espaço (320 px com zoom ou fonte a 200%), perfil e “Sair” descem para uma segunda linha.
+- Vem fechado a cada página e, aberto, empurra o conteúdo. As versões ficam visíveis nos dois estados. Desktop: sem botão.
 
 ### Print (`print.css`)
 - Some nav/chips/vídeo/áudio; letra preta; header brand com `print-color-adjust: exact`.
@@ -245,7 +259,7 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ### Don't
 
-1. **Don't** brand como texto miúdo em `bg` (The Contrast Caution Rule).
+1. **Don't** `--brand` em texto normal nem em fundo sob texto branco normal; usar `--brand-strong` (The Contrast Caution Rule).
 2. **Don't** sticky título + chips juntos (~142px — rejeitado no Pencil).
 3. **Don't** cards, purple gradients, dark-mode default.
 4. **Don't** chamar Ponto de “música” / Linha de “playlist”.
