@@ -95,6 +95,19 @@ export async function getCategories() {
   return readJson<Category[]>(response);
 }
 
+/**
+ * Ordem dos pontos de uma linha: nome do ritmo (pt-BR), depois ID do ponto; sem ritmo, ao final.
+ * Ignora maiúsculas, como o agrupamento da barra de ritmos em LineView.
+ */
+function byRitmoThenId(a: Point, b: Point) {
+  const left = a.ritmo?.nome?.toLocaleLowerCase("pt-BR") ?? "";
+  const right = b.ritmo?.nome?.toLocaleLowerCase("pt-BR") ?? "";
+  if (!left || !right) {
+    return Number(!left) - Number(!right) || a.id - b.id;
+  }
+  return left.localeCompare(right, "pt-BR") || a.id - b.id;
+}
+
 export async function getPoints(linhaId?: number, pendenteGravar = false) {
   const query = new URLSearchParams();
   if (linhaId) query.set("linha", String(linhaId));
@@ -105,11 +118,7 @@ export async function getPoints(linhaId?: number, pendenteGravar = false) {
     throw new Error(await readError(response));
   }
   const points = await readJson<Point[]>(response);
-  // Agrupa os pontos da linha por ritmo, independentemente da ordem da API.
-  // Usa o ID do ponto como desempate para manter a ordem determinística.
-  return linhaId
-    ? points.sort((a, b) => (a.ritmo?.id ?? Number.MAX_SAFE_INTEGER) - (b.ritmo?.id ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
-    : points;
+  return linhaId ? points.sort(byRitmoThenId) : points;
 }
 
 export async function getPoint(id: number) {
