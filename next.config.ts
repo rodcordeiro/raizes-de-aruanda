@@ -8,7 +8,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self'",
+  "img-src 'self' data:", // as imagens dos guias da Wiki vão embutidas no HTML
   "font-src 'self'",
   `connect-src 'self'${isDev ? " ws:" : ""}`,
   "media-src 'self' https:", // áudio direto dos pontos, em qualquer endereço HTTPS
