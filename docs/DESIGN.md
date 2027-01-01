@@ -223,7 +223,8 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 - Play 56 circle `youtube` (The YouTube Exception Rule); label 14 `brandContrast`.
 
 ### Empty
-- “Nenhum ponto encontrado para esta linha.” — `muted` + letra size.
+- Linha sem pontos: “Nenhum ponto encontrado para esta linha.” — `muted` + letra size.
+- Linha inexistente: “Não encontramos a linha “{nome}”. Confira o nome ou escolha outra no menu.” — mesmo estilo.
 
 ### Loading
 - Público: “Carregando os pontos…” — `.empty-state` (`role="status"`), letra size + `muted`.

@@ -60,7 +60,9 @@ export function LineView({ line, points, fallbackName }: { line: Line | null; po
       <h1 className="linha-title visually-hidden">{nome}</h1>
       <div id="pontos">
         {points.length === 0 ? (
-          <p className="empty-state">Nenhum ponto encontrado para esta linha.</p>
+          <p className="empty-state">
+            {line ? "Nenhum ponto encontrado para esta linha." : `Não encontramos a linha “${fallbackName}”. Confira o nome ou escolha outra no menu.`}
+          </p>
         ) : (
           points.map((point, index) => {
             const ritmo = point.ritmo?.nome ?? "";
