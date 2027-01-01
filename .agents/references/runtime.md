@@ -23,6 +23,10 @@ Nunca documentar valores reais. Fonte de nomes: `.env.example`.
 
 No Compose, o default de `API_BASE_URL` aponta para o host (`host.docker.internal`), não para um serviço no mesmo compose.
 
+## Cabeçalhos de segurança
+
+`next.config.ts` envia CSP, `nosniff` e `Referrer-Policy` em todas as rotas; `src/middleware.ts` mantém `no-referrer` em `/convite`. Um recurso de outro domínio (vídeo, imagem, script) precisa entrar na CSP. HSTS não é definido aqui.
+
 ## Local
 
 ```bash
