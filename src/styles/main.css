@@ -359,6 +359,7 @@ a:focus-visible {
   line-height: 1.4;
 }
 
+#main a.brand,
 a.regencia-link,
 a.xire-name {
   text-decoration: underline;
@@ -367,6 +368,8 @@ a.xire-name {
   text-decoration-thickness: 1px;
 }
 
+#main a.brand:hover,
+#main a.brand:focus-visible,
 a.regencia-link:hover,
 a.regencia-link:focus-visible,
 a.xire-name:hover,
@@ -374,6 +377,7 @@ a.xire-name:focus-visible {
   text-decoration-thickness: 2px;
 }
 
+#main a.brand:focus-visible,
 a.regencia-link:focus-visible,
 a.xire-name:focus-visible {
   outline: 2px solid var(--text-muted);

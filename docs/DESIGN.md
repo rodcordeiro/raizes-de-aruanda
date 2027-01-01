@@ -189,7 +189,7 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ### Nav sheet / sidebar
 - Desktop: fixed 240, `border-right`, pad 24/16, sob header.
-- Mobile: bottom sheet max `min(80vh, 680)`, radius 16 16 0 0, slide `translateY`, shadow. Ao fechar por Esc, botão ou fundo, o foco volta ao hamburger.
+- Mobile: bottom sheet max `min(80vh, 680)`, radius 16 16 0 0, slide `translateY`, shadow. Aberto, é um diálogo modal: `#header` e `#main` ficam `inert`. Ao fechar por Esc, botão ou fundo, o foco volta ao hamburger.
 
 ### Scrim / handle
 - Scrim full-bleed `scrim`; handle 36×4 r2 `handle`.
@@ -223,7 +223,8 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 - Play 56 circle `youtube` (The YouTube Exception Rule); label 14 `brandContrast`.
 
 ### Empty
-- “Nenhum ponto encontrado para esta linha.” — `muted` + letra size.
+- Linha sem pontos: “Nenhum ponto encontrado para esta linha.” — `muted` + letra size.
+- Linha inexistente: “Não encontramos a linha “{nome}”. Confira o nome ou escolha outra no menu.” — mesmo estilo.
 
 ### Loading
 - Público: “Carregando os pontos…” — `.empty-state` (`role="status"`), letra size + `muted`.
@@ -232,6 +233,10 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 ### Error
 - Público: “Não foi possível carregar o catálogo.” — `.catalog-error` (`role="alert"`): borda 1px `border`, fundo `surfaceMuted`, texto `text`, radius 8. Botão “Tentar de novo” `.catalog-retry`: fill `brandStrong`, texto `brandContrast`, alvo ≥ `--touch`.
 - Admin: “Não foi possível carregar esta página.” — `.admin-alert.admin-alert--error` + `.admin-btn`. Sem `error.message`, digest ou payload.
+
+### Links no texto (home e Ordem ritualística)
+- Sempre sublinhados: 1px em `muted`, 2px no hover e no foco; contorno de foco em `muted`.
+- Mobile: link isolado ou item de lista com alvo ≥ `--touch`. Link dentro de frase só leva o sublinhado.
 
 ### Botões e links em verde (login e admin)
 - `.login-submit` e `.admin-btn`: fill `brandStrong`, texto `brandContrast`. `.login-link` e `.admin-help__summary`: texto `brandStrong`. Contorno de foco em `brand`.

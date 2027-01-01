@@ -20,7 +20,22 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
       return;
     }
 
+    const covered = [document.getElementById("header"), document.getElementById("main")];
+    const dialog = { role: "dialog", "aria-modal": "true", "aria-labelledby": "nav-sheet-title" };
+
     const setOpen = (open: boolean) => {
+      // Até 768 px o menu aberto é um diálogo: o que ele cobre sai do teclado e do leitor de tela.
+      const modal = open && media.matches;
+      for (const element of covered) {
+        element?.toggleAttribute("inert", modal);
+      }
+      for (const [name, value] of Object.entries(dialog)) {
+        if (modal) {
+          sheet.setAttribute(name, value);
+        } else {
+          sheet.removeAttribute(name);
+        }
+      }
       document.body.classList.toggle("nav-open", open);
       if (scrim) {
         scrim.hidden = !open;
@@ -35,6 +50,7 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
     // Só devolve o foco se o menu estava aberto; a passagem para desktop não passa por aqui.
     const onClose = () => {
       if (document.body.classList.contains("nav-open")) {
+        // O botão fica no #header: setOpen retira o inert antes de o foco voltar.
         setOpen(false);
         openBtn.focus();
       }
@@ -49,6 +65,8 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
         setOpen(false);
       }
     };
+    // Ao voltar pelo histórico o navegador pode restaurar a página como estava: sai com o menu fechado.
+    const onPageHide = () => setOpen(false);
     const onFilter = () => {
       const query = searchKey(filter?.value ?? "").trim();
       let total = 0;
@@ -79,6 +97,7 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
     scrim?.addEventListener("click", onClose);
     document.addEventListener("keydown", onKey);
     media.addEventListener("change", onMedia);
+    window.addEventListener("pagehide", onPageHide);
     filter?.addEventListener("input", onFilter);
 
     const chips = Array.from(document.querySelectorAll<HTMLAnchorElement>(".ritmo-chip"));
@@ -179,6 +198,7 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
       scrim?.removeEventListener("click", onClose);
       document.removeEventListener("keydown", onKey);
       media.removeEventListener("change", onMedia);
+      window.removeEventListener("pagehide", onPageHide);
       filter?.removeEventListener("input", onFilter);
       chipHandlers.forEach(([chip, handler]) => chip.removeEventListener("click", handler));
       if (onScroll) {
@@ -186,7 +206,7 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
         jumpEnds.forEach((type) => window.removeEventListener(type, onJumpEnd));
         cancelAnimationFrame(frame);
       }
-      document.body.classList.remove("nav-open");
+      setOpen(false);
     };
   }, [activeKey]);
 

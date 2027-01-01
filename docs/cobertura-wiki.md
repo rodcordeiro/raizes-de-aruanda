@@ -69,6 +69,10 @@ Atualizados: “Como encontrar a letra de um ponto?” (busca sem acentos e avis
 
 O guia “Como consultar a ordem ritualística?” passa a citar os 15 passos, os regentes do ano vigente no passo 13 e o que continua disponível quando o menu de linhas não carrega. O guia da regência do ano continua válido, porque trata da página inicial.
 
+## Revisão de 01/01/2027 — linha inexistente, links, menu e cabeçalhos
+
+O guia “Como encontrar a letra de um ponto?” passa a distinguir linha inexistente de linha sem pontos. Sublinhado e área de toque dos links, foco dentro do menu no celular e cabeçalhos de segurança não mudam nenhum passo dos guias.
+
 ## Publicação e reversão
 
 Concluir os itens humanos acima e validar em ambiente integrado. Publicar a API antes da web. Conferir uma conta sem permissões e outra com acesso ao cadastro. Para reverter guias, recuperar a versão compatível no Git e gerar nova imagem. Se a API voltar ao contrato anterior, a web filtra listas preenchidas e exibe todos os guias em sessões válidas com lista vazia ou ausente. Conferir novamente a visibilidade.

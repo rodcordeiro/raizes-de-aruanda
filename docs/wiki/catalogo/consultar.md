@@ -7,7 +7,7 @@ order: 20
 permissions: []
 keywords: ["música","letra","cantiga"]
 related: ["catalogo-ouvir"]
-updatedAt: 2026-12-30
+updatedAt: 2027-01-01
 ---
 
 Consulte uma linha na página pública.
@@ -22,4 +22,4 @@ Você encontra a letra agrupada pelo ritmo.
 
 **Se precisar de ajuda**
 
-Se aparecer **Nenhuma linha encontrada.**, apague o texto da busca para ver todas as linhas. Se não houver pontos na linha escolhida, escolha outra no menu.
+Se aparecer **Nenhuma linha encontrada.**, apague o texto da busca para ver todas as linhas. Se aparecer **Não encontramos a linha**, confira o nome no endereço ou escolha outra no menu. Se a linha existir, mas ainda não tiver pontos, aparece **Nenhum ponto encontrado para esta linha.**

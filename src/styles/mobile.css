@@ -152,6 +152,14 @@
     padding: 1.5rem 1rem 2rem;
   }
 
+  /* Links isolados e de lista: 44 px de toque. Dentro de frase, só o sublinhado. */
+  #apresentacao a.brand,
+  .ordem-passos ol a.brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+  }
+
   .public-legal {
     padding: 0 1rem 1rem;
   }
