@@ -189,7 +189,7 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 
 ### Nav sheet / sidebar
 - Desktop: fixed 240, `border-right`, pad 24/16, sob header.
-- Mobile: bottom sheet max `min(80vh, 680)`, radius 16 16 0 0, slide `translateY`, shadow. Ao fechar por Esc, botão ou fundo, o foco volta ao hamburger.
+- Mobile: bottom sheet max `min(80vh, 680)`, radius 16 16 0 0, slide `translateY`, shadow. Aberto, é um diálogo modal: `#header` e `#main` ficam `inert`. Ao fechar por Esc, botão ou fundo, o foco volta ao hamburger.
 
 ### Scrim / handle
 - Scrim full-bleed `scrim`; handle 36×4 r2 `handle`.
