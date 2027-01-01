@@ -234,6 +234,10 @@ Só o que existe no produto. Specs densas; frames Pencil + CSS são a prova.
 - Público: “Não foi possível carregar o catálogo.” — `.catalog-error` (`role="alert"`): borda 1px `border`, fundo `surfaceMuted`, texto `text`, radius 8. Botão “Tentar de novo” `.catalog-retry`: fill `brandStrong`, texto `brandContrast`, alvo ≥ `--touch`.
 - Admin: “Não foi possível carregar esta página.” — `.admin-alert.admin-alert--error` + `.admin-btn`. Sem `error.message`, digest ou payload.
 
+### Links no texto (home e Ordem ritualística)
+- Sempre sublinhados: 1px em `muted`, 2px no hover e no foco; contorno de foco em `muted`.
+- Mobile: link isolado ou item de lista com alvo ≥ `--touch`. Link dentro de frase só leva o sublinhado.
+
 ### Botões e links em verde (login e admin)
 - `.login-submit` e `.admin-btn`: fill `brandStrong`, texto `brandContrast`. `.login-link` e `.admin-help__summary`: texto `brandStrong`. Contorno de foco em `brand`.
 
