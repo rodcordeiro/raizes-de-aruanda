@@ -634,6 +634,16 @@ a.xire-name:focus-visible {
   outline-offset: 2px;
 }
 
+.not-found-logo {
+  display: block;
+  margin-bottom: 1.5rem;
+  border-radius: 8px;
+}
+
+.not-found-link {
+  margin-top: 1.5rem;
+}
+
 body.nav-open {
   overflow: hidden;
 }

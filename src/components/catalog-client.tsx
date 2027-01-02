@@ -7,6 +7,11 @@ function searchKey(text: string) {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
 }
 
+/** Consultada a cada rolagem: a preferência pode mudar com a página aberta. */
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 export function CatalogClient({ activeKey }: { activeKey: string }) {
   useEffect(() => {
     const media = window.matchMedia("(max-width: 768px)");
@@ -123,7 +128,7 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
           const active = (chip.getAttribute("data-ritmo") || "") === key;
           if (active && bar && !chip.classList.contains("is-active")) {
             // No celular a barra rola na horizontal: traz o ritmo marcado para a parte visível.
-            bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+            bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: scrollBehavior() });
           }
           chip.classList.toggle("is-active", active);
         });
@@ -138,7 +143,7 @@ export function CatalogClient({ activeKey }: { activeKey: string }) {
         const top = window.scrollY + ponto.getBoundingClientRect().top - parseFloat(getComputedStyle(ponto).scrollMarginTop);
         const target = Math.max(0, Math.min(top, scrollHeight - clientHeight));
         jumping = Math.abs(target - window.scrollY) >= 1;
-        ponto.scrollIntoView({ block: "start", behavior: "smooth" });
+        ponto.scrollIntoView({ block: "start", behavior: scrollBehavior() });
       };
 
       chips.forEach((chip) => {

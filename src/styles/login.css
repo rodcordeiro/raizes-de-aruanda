@@ -127,6 +127,11 @@
   outline-offset: 2px;
 }
 
+/* Só o cursor muda: reduzir a opacidade tiraria o contraste do texto "Entrando…". */
+.login-submit:disabled {
+  cursor: wait;
+}
+
 .login-notice {
   margin: 0;
   color: var(--text-muted);
