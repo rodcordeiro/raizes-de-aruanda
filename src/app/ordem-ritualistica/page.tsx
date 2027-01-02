@@ -68,20 +68,20 @@ export default async function OrdemPage() {
             Saudamos a esquerda: as linhas de Exu, Pomba-gira e Exu-mirim, saudadas no início de cada trabalho, nesta ordem:
             <ol>
               <li>
-                <a href="/?buscar=Exu#877" className="brand">Exu Gira Mundo</a> — ponto 877
+                <a href="/?buscar=Exu#877" className="brand">Exu Gira Mundo</a>
               </li>
               <li>
-                <a href="/?buscar=Exu#880" className="brand">Exu Arranca Toco</a> (Pai Edgar) — ponto 880
+                <a href="/?buscar=Exu#880" className="brand">Exu Arranca Toco</a> (Pai Edgar)
               </li>
               <li>
-                <a href="/?buscar=Exu#707" className="brand">Exu do Lodo</a> (Mãe Leonor e Pai Gilberto) — ponto 707
+                <a href="/?buscar=Exu#707" className="brand">Exu do Lodo</a> (Mãe Leonor e Pai Gilberto)
               </li>
               <li>Pombagira Maria Mulambo (Mãe Leonor, Mãe Márcia e Mãe Jaciara) — ponto não registrado</li>
               <li>
-                <a href="/?buscar=Pomba-gira#887" className="brand">Pombagira Dona Pitombeira</a> (Pai Edgar) — ponto 887
+                <a href="/?buscar=Pomba-gira#887" className="brand">Pombagira Dona Pitombeira</a> (Pai Edgar)
               </li>
               <li>
-                <a href="/?buscar=Exu-mirim#718" className="brand">Exu Mirim</a> (Egbomi Anderson) — ponto 718
+                <a href="/?buscar=Exu-mirim#718" className="brand">Exu Mirim</a> (Egbomi Anderson)
               </li>
             </ol>
           </li>
