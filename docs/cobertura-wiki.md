@@ -73,6 +73,10 @@ O guia “Como consultar a ordem ritualística?” passa a citar os 15 passos, o
 
 O guia “Como encontrar a letra de um ponto?” passa a distinguir linha inexistente de linha sem pontos. Sublinhado e área de toque dos links, foco dentro do menu no celular e cabeçalhos de segurança não mudam nenhum passo dos guias.
 
+## Revisão de 02/01/2027 — acabamento do site público e do login
+
+Nenhum guia muda. “Como entrar na administração?” continua válido: o botão mostra **Entrando…** só durante o envio. “Como consultar a ordem ritualística?” não cita números de ponto. Página não encontrada em português e menos movimento na rolagem e no menu não mudam nenhum passo dos guias.
+
 ## Publicação e reversão
 
 Concluir os itens humanos acima e validar em ambiente integrado. Publicar a API antes da web. Conferir uma conta sem permissões e outra com acesso ao cadastro. Para reverter guias, recuperar a versão compatível no Git e gerar nova imagem. Se a API voltar ao contrato anterior, a web filtra listas preenchidas e exibe todos os guias em sessões válidas com lista vazia ou ausente. Conferir novamente a visibilidade.
