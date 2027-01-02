@@ -37,7 +37,7 @@ export function LoginForm({ notice }: { notice?: string }) {
         <input className="login-input" id="password" name="password" type="password" required autoComplete="current-password" placeholder="sua senha" />
       </div>
       <button className="login-submit" type="submit" disabled={pending}>
-        Entrar
+        {pending ? "Entrando…" : "Entrar"}
       </button>
     </form>
   );
