@@ -4,6 +4,9 @@ export const metadata: Metadata = {
   title: "Página não encontrada — Raízes de Aruanda",
 };
 
+// Estática, sairia com cache de um ano, inclusive em /privacidade enquanto o aviso está pendente (src/middleware.ts).
+export const dynamic = "force-dynamic";
+
 // Vale para todo o site, inclusive o admin. Sem PublicShell: não depende da API.
 export default function NotFound() {
   return (
